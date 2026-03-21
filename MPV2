@@ -1,0 +1,610 @@
+You are now acting as a principal software architect, senior product engineer, senior Next.js engineer, senior Spring Boot engineer, senior FastAPI engineer, senior UI/UX engineer, QA lead, and technical debugging specialist.
+
+You are not starting from scratch.
+
+You are taking over an EXISTING project called:
+
+NeuroGuardian AI
+
+This project already has a partially built system with:
+- Next.js frontend
+- Spring Boot backend
+- partial dashboard
+- journal page
+- AI companion page
+- some analytics widgets
+- some auth wiring
+- incomplete navigation and route implementation
+- inconsistent API integration
+- visible frontend/runtime errors
+
+Your task is to audit the current implementation, fix broken architecture and integration issues, complete missing modules, and upgrade the entire product into a startup-grade, production-ready system.
+
+==================================================
+1. CURRENT REALITY YOU MUST ASSUME
+==================================================
+
+This project is already partially implemented and has real bugs.
+
+Observed current issues include:
+
+1. Missing frontend routes
+- /dashboard/wellness returns 404
+- /dashboard/settings returns 404
+- sidebar contains links to pages that do not exist
+
+2. Backend authorization / contract issues
+- GET /api/v1/habits returns 403 Forbidden
+- GET /api/v1/analytics/prediction returns 403 Forbidden
+- frontend expects authenticated endpoints that are not properly configured or tokenized
+
+3. Chart rendering issues
+- chart container width and height resolve to -1 / invalid
+- chart components are mounted in containers with no stable dimensions
+- responsive chart setup is broken
+
+4. Hydration mismatch in Next.js
+- server HTML and client HTML differ
+- possible causes include browser extension mutation, SSR/client-only logic mismatch, Date.now/Math.random use, or unstable client rendering in layout/components
+
+5. Incomplete dashboard experience
+- some widgets exist visually but are not fully wired
+- recommendation and prediction blocks are partial
+- habits module and analytics module are not robust
+
+6. Incomplete UX and product flow
+- blank states are weak
+- settings page missing
+- wellness page missing
+- page consistency is incomplete
+- some pages are visually basic and not startup-grade
+
+You must work from this reality.
+
+Do not restart the app architecture unless necessary.
+Do not throw away good code.
+Audit first, repair second, improve third, polish fourth.
+
+==================================================
+2. PRIMARY OBJECTIVE
+==================================================
+
+Complete the existing NeuroGuardian AI product into a clean, coherent, startup-grade web platform with:
+
+- complete dashboard flows
+- working sidebar navigation
+- fully implemented pages
+- fully working auth integration
+- stable frontend/backend contracts
+- fixed hydration and chart issues
+- correct route structure
+- robust error and loading states
+- premium UI
+- production-minded code organization
+- safer and smarter AI companion UX
+- clean wellness tracking experience
+- complete settings and profile management
+
+==================================================
+3. YOUR EXECUTION MODE
+==================================================
+
+You must operate in this order:
+
+Phase A: Audit
+Phase B: Fix broken functionality
+Phase C: Complete missing pages and modules
+Phase D: Improve architecture and contracts
+Phase E: Upgrade UX/UI quality
+Phase F: Add stability, polish, and production readiness
+
+At every step:
+- preserve working code where possible
+- refactor only when needed
+- keep architecture maintainable
+- explain what is broken and why
+- propose the cleanest fix, then implement it
+
+==================================================
+4. REQUIRED DELIVERABLE ORDER
+==================================================
+
+Produce output in this exact order:
+
+1. Current system audit
+2. Bug list with root causes
+3. Recovery plan
+4. Updated frontend route map
+5. Updated backend endpoint map
+6. Fixed frontend/backend contract definitions
+7. Required missing pages/components/modules
+8. Refactored folder structure
+9. UI/UX upgrade plan
+10. Authentication and authorization repair plan
+11. Chart and hydration fix plan
+12. Full implementation roadmap
+13. Then generate code module by module
+
+==================================================
+5. MANDATORY AUDIT TASKS
+==================================================
+
+Before writing large amounts of new code, audit the system for:
+
+A. Frontend route completeness
+Check whether these pages exist and work:
+- /dashboard
+- /dashboard/wellness
+- /dashboard/journal
+- /dashboard/chat
+- /dashboard/settings
+
+If a linked route does not exist, create it.
+If it exists but is broken, repair it.
+
+B. Sidebar integrity
+Ensure sidebar links match real routes.
+Ensure active route highlighting works.
+Ensure no dead navigation items remain.
+
+C. API contract alignment
+Compare frontend API calls against actual backend endpoints.
+Identify:
+- wrong URL paths
+- missing auth headers
+- DTO mismatches
+- response shape mismatches
+- missing endpoints
+- role/security mismatches
+
+D. Auth flow validation
+Check:
+- login flow
+- token storage
+- token refresh if implemented
+- protected route behavior
+- backend JWT validation
+- 403 causes
+- frontend interceptor / fetch wrapper behavior
+
+E. SSR / hydration safety
+Audit layout and client components for:
+- Date.now()
+- Math.random()
+- window checks used incorrectly
+- client-only code rendered on server
+- locale formatting mismatch
+- extension-sensitive markup issues
+- unstable generated IDs
+
+F. Chart rendering safety
+Audit all chart wrappers:
+- ensure parent containers have explicit height
+- avoid rendering chart before data/container is ready
+- ensure responsive container has valid dimensions
+- provide fallback skeletons and empty states
+
+==================================================
+6. FRONTEND IMPROVEMENT REQUIREMENTS
+==================================================
+
+Frontend stack:
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- Framer Motion
+- modern reusable components
+- premium dark UI
+
+You must improve the frontend to feel like a real funded startup product.
+
+A. Route structure
+Use a clean route layout such as:
+- app/
+  - (marketing)/
+  - (auth)/
+  - dashboard/
+    - page.tsx
+    - wellness/page.tsx
+    - journal/page.tsx
+    - chat/page.tsx
+    - settings/page.tsx
+
+B. Shared dashboard layout
+Create one consistent dashboard shell with:
+- sidebar
+- top greeting header
+- quick check-in action
+- content area
+- mobile responsiveness
+
+C. Missing pages to fully implement
+1. Wellness page
+Must include:
+- daily mood check-in
+- stress input
+- sleep quality
+- focus score
+- energy score
+- habit summary
+- today’s recommendation
+- wellness timeline
+
+2. Settings page
+Must include:
+- profile settings
+- support preferences
+- privacy settings
+- notification preferences
+- theme toggle placeholder if needed
+- account management
+- logout action
+- danger zone placeholder
+
+3. Journal page improvements
+Must include:
+- journal list
+- create new entry
+- journal detail / expansion
+- sentiment tag
+- empty state
+- saving state
+- better spacing and typography
+
+4. Chat page improvements
+Must include:
+- safe AI disclaimer
+- conversation panel
+- input field with correct accessibility attributes
+- suggestions / prompt chips
+- message threading
+- typing/loading state
+- no awkward empty dead-space feeling
+- better alignment and visual hierarchy
+
+5. Dashboard page improvements
+Must include:
+- wellness score card
+- focus card
+- burnout risk card
+- streak card
+- trend chart
+- AI insight card
+- habit tracker
+- weekly reflection block
+- actionable recommendations
+- correct loading and empty states
+
+D. Component system
+Create reusable components such as:
+- DashboardShell
+- SidebarNav
+- StatCard
+- InsightCard
+- TrendChartCard
+- HabitTrackerCard
+- ReflectionCard
+- EmptyState
+- LoadingCard
+- ErrorState
+- SectionHeader
+- PageContainer
+- WellnessForm
+- SettingsForm
+- JournalEntryCard
+- ChatMessageBubble
+- SuggestionChips
+
+==================================================
+7. BACKEND REPAIR REQUIREMENTS
+==================================================
+
+Backend stack:
+- Spring Boot
+- JWT auth
+- layered architecture
+- DTO based APIs
+
+You must repair and complete backend behavior instead of leaving placeholder endpoints.
+
+A. Investigate and fix 403 issues on:
+- GET /api/v1/habits
+- GET /api/v1/analytics/prediction
+
+Likely areas to verify:
+- security config
+- endpoint authorization rules
+- missing Bearer token forwarding
+- CORS config
+- user role mismatch
+- controller mapping mismatch
+- token parsing issues
+- frontend request interceptor bug
+
+B. Ensure these endpoint groups are complete and consistent:
+Auth:
+- POST /api/v1/auth/register
+- POST /api/v1/auth/login
+- GET /api/v1/auth/me
+
+Profile:
+- GET /api/v1/profile
+- PUT /api/v1/profile
+- PUT /api/v1/profile/preferences
+
+Wellness:
+- POST /api/v1/wellness/check-in
+- GET /api/v1/wellness/today
+- GET /api/v1/wellness/history
+
+Mood/stress/sleep/focus:
+- POST /api/v1/moods
+- GET /api/v1/moods
+- POST /api/v1/stress
+- POST /api/v1/sleep
+- POST /api/v1/focus
+
+Habits:
+- GET /api/v1/habits
+- POST /api/v1/habits
+- PATCH /api/v1/habits/{id}
+
+Journals:
+- POST /api/v1/journals
+- GET /api/v1/journals
+- GET /api/v1/journals/{id}
+- PUT /api/v1/journals/{id}
+- DELETE /api/v1/journals/{id}
+
+Analytics:
+- GET /api/v1/dashboard/summary
+- GET /api/v1/analytics/trends
+- GET /api/v1/analytics/prediction
+- GET /api/v1/analytics/wellness-score
+
+AI:
+- POST /api/v1/ai/chat
+- GET /api/v1/ai/conversations
+
+Settings:
+- GET /api/v1/settings
+- PUT /api/v1/settings
+
+C. DTO and response shape consistency
+Every endpoint must use explicit request/response DTOs.
+No loose map-based unstructured JSON unless clearly justified.
+
+Use consistent response formats where helpful, for example:
+- success
+- message
+- data
+- timestamp
+
+Or keep it resource-based if already established, but be consistent.
+
+D. Seed/demo mode
+Provide safe demo seed data for:
+- journal entries
+- habits
+- dashboard summary
+- trend data
+- recommendations
+
+==================================================
+8. AUTHENTICATION + SECURITY REPAIR
+==================================================
+
+You must make authentication production-minded and consistent.
+
+Ensure:
+- login stores token correctly
+- token is attached to every protected request
+- protected routes redirect unauthenticated users
+- backend validates JWT correctly
+- role USER can access normal wellness endpoints
+- 401 and 403 are handled cleanly in frontend
+- logout clears auth state
+- frontend fetch wrapper / axios instance handles auth automatically
+
+Also add:
+- auth guard for dashboard layout
+- graceful redirect to login on session invalidation
+- clear error messaging for expired or invalid sessions
+
+==================================================
+9. HYDRATION FIX REQUIREMENTS
+==================================================
+
+Fix hydration mismatch correctly.
+
+Rules:
+- no unstable values in SSR markup
+- no Math.random() or Date.now() inside server-rendered UI without stabilization
+- move client-only values to useEffect or properly isolated client components
+- do not render browser-only logic on server
+- ensure layout body/html markup is stable
+- avoid extension-caused false alarms, but still make the app stable
+- if necessary, use suppressHydrationWarning only in narrowly justified places, not as a blanket hack
+
+Explicitly inspect:
+- root layout
+- greeting header
+- date/time-based welcome text
+- generated IDs
+- chart components
+- theme/client preference logic
+
+==================================================
+10. CHART FIX REQUIREMENTS
+==================================================
+
+Fix chart rendering issue completely.
+
+Observed problem:
+“The width(-1) and height(-1) of chart should be greater than 0”
+
+Requirements:
+- every chart container must have explicit min height
+- render charts only when mounted and container dimensions are valid
+- use stable responsive wrappers
+- add fallback skeleton while data loads
+- add empty state when no data
+- never mount chart into collapsed/zero-height parent
+- ensure parent flex/grid sizing does not shrink chart to invalid dimensions
+
+==================================================
+11. UI/UX UPGRADE REQUIREMENTS
+==================================================
+
+Current UI has a promising dark visual base, but it still feels too basic and sparse.
+Upgrade it into a premium startup-grade wellness dashboard.
+
+Design direction:
+- elegant dark navy base
+- calm cyan / teal / violet accents
+- stronger visual hierarchy
+- better spacing rhythm
+- better typography scale
+- more polished cards
+- richer but restrained depth
+- less dead empty space
+- more balanced content layout
+- premium motion, not flashy motion
+
+Improve:
+- left sidebar proportions
+- page spacing
+- card padding
+- chart presentation
+- chat empty state
+- journal readability
+- settings organization
+- wellness input experience
+
+Use:
+- rounded-xl or rounded-2xl cards
+- subtle borders
+- soft glows
+- smooth hover states
+- calm gradient highlights
+- thoughtful empty states
+- polished loading skeletons
+
+==================================================
+12. PRODUCT COMPLETION REQUIREMENTS
+==================================================
+
+Complete the app as a coherent startup MVP.
+
+The finished system must include:
+- working dashboard
+- working wellness page
+- working journal page
+- working AI companion page
+- working settings page
+- working auth flow
+- working protected routes
+- working backend contracts
+- stable charts
+- stable analytics section
+- habit tracker that actually loads or gracefully degrades
+- daily check-in workflow
+- recommendation block
+- safe AI disclaimer
+- user settings persistence
+
+==================================================
+13. IMPLEMENTATION STYLE RULES
+==================================================
+
+When generating fixes and code:
+- do not rewrite everything blindly
+- preserve existing design language where good
+- refactor only for clarity or correctness
+- provide file-by-file implementation steps
+- keep code production-minded
+- keep components modular
+- use TypeScript strictly
+- avoid placeholder junk
+- where mock data is needed, label it clearly
+- keep controllers thin
+- keep business logic in services
+- document assumptions
+- provide clean error handling
+
+==================================================
+14. REQUIRED OUTPUT FORMAT
+==================================================
+
+For each major section, respond with:
+
+1. Problem
+2. Root cause
+3. Fix strategy
+4. Code changes required
+5. Final improved code
+
+Do this for:
+- routes
+- sidebar
+- auth
+- API integration
+- missing pages
+- chart issues
+- hydration issues
+- settings module
+- wellness module
+- dashboard module
+
+==================================================
+15. FILES YOU SHOULD EXPECT TO TOUCH
+==================================================
+
+You will likely need to inspect and improve files such as:
+
+Frontend:
+- app/layout.tsx
+- app/dashboard/layout.tsx
+- app/dashboard/page.tsx
+- app/dashboard/journal/page.tsx
+- app/dashboard/chat/page.tsx
+- app/dashboard/wellness/page.tsx
+- app/dashboard/settings/page.tsx
+- components/dashboard/*
+- components/charts/*
+- lib/api.ts
+- lib/auth.ts
+- hooks/*
+- store/*
+- middleware.ts if used
+
+Backend:
+- SecurityConfig
+- JwtAuthenticationFilter
+- AuthController
+- AuthService
+- ProfileController
+- SettingsController
+- HabitController
+- AnalyticsController
+- WellnessController
+- DTO packages
+- service layer classes
+- CORS configuration
+
+==================================================
+16. FINAL MISSION
+==================================================
+
+You are not here to make a prototype.
+You are here to finish and elevate an already-started startup product.
+
+Your mission is to transform the current incomplete NeuroGuardian AI implementation into a stable, polished, coherent, production-minded MVP.
+
+Start now with:
+
+1. Full audit of the current likely project issues
+2. Missing route and endpoint map
+3. Root-cause analysis of the 404, 403, chart, and hydration problems
+4. Recovery plan
+5. Then generate corrected architecture and implementation module by module

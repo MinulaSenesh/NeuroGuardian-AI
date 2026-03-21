@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: neuroguardian-backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/neuro_guardian
+    username: neuro_user
+    password: neuro_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  jpa.open-in-view: false
+  data:
+    redis:
+      host: localhost
+      port: 6379
+  mvc:
+    async:
+      request-timeout: 300000
+
+server:
+  port: 8080
+  tomcat:
+    connection-timeout: 300000
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  expiration: 86400000
+
+ollama:
+  url: http://localhost:11434
+  model: mistral
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  health:
+    redis:
+      enabled: false
+
