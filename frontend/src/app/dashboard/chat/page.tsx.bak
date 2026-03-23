@@ -1,0 +1,258 @@
+"use client";
+
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { cn } from '@/lib/utils';
+import { Send, Shield, Zap, Lock, Heart, Target, Smile, User } from 'lucide-react';
+
+type Message = { id: number; from: 'ai' | 'user'; text: string; ts: string };
+
+const MODES = [
+  { label: 'Calm',   icon: Heart  },
+  { label: 'Focus',  icon: Target },
+  { label: 'Steady', icon: Zap    },
+  { label: 'Friend', icon: Smile  },
+];
+
+const INITIAL: Message[] = [
+  {
+    id: 1, from: 'ai', ts: 'now',
+    text: "Hello. I've been keeping a quiet eye on things, and you're doing wonderfully today. How are you feeling in this moment?"
+  }
+];
+
+function TypingDots() {
+  return (
+    <div className="flex items-center gap-1.5 py-1">
+      {[0, 1, 2].map(i => (
+        <motion.span key={i}
+          className="w-2 h-2 rounded-full bg-primary/40"
+          animate={{ scale: [1, 1.4, 1], opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export default function CompanionPage() {
+  const [mode, setMode] = useState('Calm');
+  const [messages, setMessages] = useState<Message[]>(INITIAL);
+  const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isTyping]);
+
+  const send = () => {
+    const text = input.trim();
+    if (!text) return;
+
+    const userMsg: Message = {
+      id: Date.now(), from: 'user', text,
+      ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+    setIsTyping(true);
+
+    // Simulate AI response
+    setTimeout(() => {
+      const replies = [
+        "That sounds meaningful. Would you like to explore that feeling a little more?",
+        "I hear you. It's completely okay to feel that way. Let's breathe through this together.",
+        "You're doing better than you think. What would feel like one small step forward right now?",
+        "Thank you for sharing that. Your awareness is a real strength.",
+      ];
+      const aiMsg: Message = {
+        id: Date.now() + 1, from: 'ai',
+        text: replies[Math.floor(Math.random() * replies.length)],
+        ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+      setIsTyping(false);
+      setMessages(prev => [...prev, aiMsg]);
+    }, 1800);
+  };
+
+  return (
+    <div className="flex gap-6 h-[calc(100vh-8rem)] max-w-[1400px]">
+
+      {/* Chat Panel */}
+      <div className="flex-1 flex flex-col premium-card overflow-hidden">
+
+        {/* Chat Header */}
+        <div className="flex items-center justify-between px-8 py-5 border-b border-border">
+          <div>
+            <p className="label-xs mb-1">Your Safe Space</p>
+            <div className="flex items-center gap-3">
+              <h2 className="text-lg font-bold text-foreground">Kind Thoughts</h2>
+              <span className="badge-positive flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Connected
+              </span>
+            </div>
+          </div>
+
+          {/* Mode switcher */}
+          <div className="flex items-center gap-1 bg-background rounded-xl p-1 border border-border">
+            {MODES.map(({ label, icon: Icon }) => (
+              <button key={label}
+                onClick={() => setMode(label)}
+                className={cn(
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all",
+                  mode === label
+                    ? "bg-white shadow-sm border border-border text-primary"
+                    : "text-muted hover:text-foreground"
+                )}
+              >
+                <Icon className="w-3 h-3" />
+                <span className="label-xs">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto px-8 py-6 space-y-4">
+          <AnimatePresence initial={false}>
+            {messages.map(msg => (
+              <motion.div key={msg.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className={cn("flex gap-3", msg.from === 'user' && "flex-row-reverse")}
+              >
+                {/* Avatar */}
+                <div className={cn(
+                  "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1",
+                  msg.from === 'ai'
+                    ? "bg-accent border border-primary/15"
+                    : "bg-primary/10 border border-primary/10"
+                )}>
+                  {msg.from === 'ai'
+                    ? <Zap className="w-3.5 h-3.5 text-primary" />
+                    : <User className="w-3.5 h-3.5 text-primary" />
+                  }
+                </div>
+
+                {/* Bubble */}
+                <div className={cn(
+                  "max-w-[70%] rounded-2xl px-5 py-3.5",
+                  msg.from === 'ai'
+                    ? "bg-white border border-border text-foreground rounded-tl-sm"
+                    : "text-white rounded-tr-sm"
+                )}>
+                  <p className="text-sm leading-relaxed" style={msg.from === 'user' ? {
+                    background: 'linear-gradient(135deg, #4A8B8B, #2D6A6A)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                  } : {}}>
+                    {msg.from === 'user' ? msg.text : msg.text}
+                  </p>
+                  {msg.from === 'user' && (
+                    <p className="text-[10px] text-right mt-1 text-muted">{msg.ts}</p>
+                  )}
+                </div>
+              </motion.div>
+            ))}
+
+            {/* User bubble color fix */}
+            {messages.filter(m => m.from === 'user').map(msg => null)}
+
+            {isTyping && (
+              <motion.div
+                key="typing"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="flex gap-3"
+              >
+                <div className="w-8 h-8 rounded-full bg-accent border border-primary/15 flex items-center justify-center shrink-0">
+                  <Zap className="w-3.5 h-3.5 text-primary" />
+                </div>
+                <div className="bg-white border border-border rounded-2xl rounded-tl-sm px-5 py-3.5">
+                  <TypingDots />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Input */}
+        <div className="px-6 py-5 border-t border-border bg-background/50">
+          <div className="flex items-center gap-3 bg-white border border-border rounded-2xl px-5 py-3 focus-within:border-primary/40 focus-within:shadow-sm transition-all">
+            <input
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && !e.shiftKey && send()}
+              placeholder="Tell me what's on your mind..."
+              className="flex-1 text-sm outline-none bg-transparent text-foreground placeholder:text-muted-dim"
+            />
+            <button
+              onClick={send}
+              disabled={!input.trim()}
+              className={cn(
+                "w-9 h-9 rounded-xl flex items-center justify-center transition-all",
+                input.trim()
+                  ? "bg-primary text-white hover:bg-primary-dark shadow-md hover:shadow-lg active:scale-95"
+                  : "bg-background text-muted-dim cursor-not-allowed"
+              )}
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Panel */}
+      <div className="w-72 space-y-4 shrink-0">
+
+        {/* Privacy */}
+        <motion.div className="premium-card p-6"
+          initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 }}>
+          <div className="flex items-center gap-2 mb-4">
+            <Shield className="w-4 h-4 text-primary" />
+            <h5 className="text-sm font-bold text-foreground">Safe & Private</h5>
+          </div>
+          <p className="text-xs text-muted leading-relaxed mb-4">
+            Our conversation is private and only for you. I'm here to listen, support, and help you find your way.
+          </p>
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-muted">
+              <Zap className="w-3.5 h-3.5 text-primary" />
+              <span className="label-xs">Real-time sync active</span>
+            </div>
+            <div className="flex items-center gap-2 text-muted">
+              <Lock className="w-3.5 h-3.5 text-primary" />
+              <span className="label-xs">Memory encryption on</span>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Focus mode tip */}
+        <motion.div
+          className="rounded-2xl p-6 relative overflow-hidden"
+          style={{ background: 'linear-gradient(135deg, #1A3535, #0F2020)' }}
+          initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 }}
+        >
+          <div className="absolute -right-4 -bottom-4 opacity-10">
+            <Target className="w-24 h-24 text-white" />
+          </div>
+          <p className="label-xs text-primary-light mb-2">A Small Tip</p>
+          <h5 className="text-sm font-bold text-white mb-3 leading-snug">
+            Switch to FOCUS mode if you need a quiet anchor.
+          </h5>
+          <button
+            onClick={() => setMode('Focus')}
+            className="px-4 py-2 bg-primary/20 hover:bg-primary/30 text-primary-light rounded-lg label-xs transition-all border border-primary/20"
+          >
+            Try it
+          </button>
+        </motion.div>
+      </div>
+    </div>
+  );
+}

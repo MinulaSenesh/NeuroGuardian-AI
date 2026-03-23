@@ -1,0 +1,315 @@
+"use client";
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { fetchWithAuth } from "@/lib/api";
+import { useAuthStore } from "@/store/authStore";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown } from "lucide-react";
+import { generateWellnessReport } from "@/lib/generatePDF";
+
+type Tab = "profile" | "alerts" | "security";
+
+export default function SettingsPage() {
+  const router = useRouter();
+  const { logout } = useAuthStore();
+  const [tab, setTab] = useState<Tab>("profile");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [name, setName] = useState("");
+  const [ageRange, setAgeRange] = useState("18-24");
+  const [occupation, setOccupation] = useState("Student");
+  const [sleepTarget, setSleepTarget] = useState(8);
+  const [stressTriggers, setStressTriggers] = useState("");
+  const [supportStyle, setSupportStyle] = useState("Balanced");
+  const [pushNotifs, setPushNotifs] = useState(true);
+  const [email, setEmail] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [generatingPDF, setGeneratingPDF] = useState(false);
+
+  useEffect(() => {
+    fetchWithAuth("/profile").then(r=>r.json()).then(data => {
+      if (data.name) setName(data.name);
+      if (data.ageRange) setAgeRange(data.ageRange);
+      if (data.occupation) setOccupation(data.occupation);
+      if (data.sleepTargetHours) setSleepTarget(data.sleepTargetHours);
+      if (data.stressTriggers) setStressTriggers(data.stressTriggers);
+      if (data.preferredSupportStyle) setSupportStyle(data.preferredSupportStyle);
+      if (data.pushNotificationsEnabled !== undefined) setPushNotifs(data.pushNotificationsEnabled);
+      if (data.email) setEmail(data.email);
+    }).catch(()=>{});
+
+    fetchWithAuth("/auth/me").then(r=>r.json()).then(data => {
+      if (data.email) setEmail(data.email);
+    }).catch(()=>{});
+  }, []);
+
+  const saveProfile = async () => {
+    setSaving(true);
+    try {
+      await fetchWithAuth("/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          name, ageRange, occupation,
+          sleepTargetHours: sleepTarget,
+          stressTriggers,
+          preferredSupportStyle: supportStyle,
+          pushNotificationsEnabled: pushNotifs,
+          privacyConsented: true
+        })
+      });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch(e) {
+      console.error("Save failed", e);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLogout = () => { logout(); router.push("/login"); };
+
+  const downloadReport = async () => {
+    setGeneratingPDF(true);
+    try {
+      const [analyticsRes, moodsRes, stressRes, journalsRes, habitsRes] = await Promise.all([
+        fetchWithAuth("/analytics/prediction").then(r=>r.json()).catch(()=>null),
+        fetchWithAuth("/wellness/history/mood").then(r=>r.json()).catch(()=>[]),
+        fetchWithAuth("/wellness/history/stress").then(r=>r.json()).catch(()=>[]),
+        fetchWithAuth("/journals").then(r=>r.json()).catch(()=>[]),
+        fetchWithAuth("/habits").then(r=>r.json()).catch(()=>[]),
+      ]);
+
+      const avgMood = moodsRes.length > 0
+        ? moodsRes.reduce((a:number,b:any)=>a+b.score,0)/moodsRes.length : 0;
+      const avgEnergy = moodsRes.length > 0
+        ? moodsRes.reduce((a:number,b:any)=>a+(b.energy||3),0)/moodsRes.length : 0;
+      const avgStress = stressRes.length > 0
+        ? stressRes.reduce((a:number,b:any)=>a+b.level,0)/stressRes.length : 5;
+
+      await generateWellnessReport({
+        name: name || "User",
+        email: email,
+        occupation: occupation,
+        sleepTarget: sleepTarget,
+        wellnessScore: analyticsRes?.wellnessScore || 70,
+        burnoutRisk: analyticsRes?.burnoutRisk || "LOW",
+        focusRisk: analyticsRes?.focusDropRisk || "MEDIUM",
+        aiExplanation: analyticsRes?.AIExplanation || "No analysis available.",
+        avgMood: Math.round(avgMood * 10) / 10,
+        avgEnergy: Math.round(avgEnergy * 10) / 10,
+        avgStress: Math.round(avgStress * 10) / 10,
+        moods: moodsRes,
+        stressLogs: stressRes,
+        habits: habitsRes,
+        moodEntries: moodsRes.length,
+        journals: journalsRes,
+        generatedAt: new Date().toLocaleString(),
+      });
+    } catch(e) {
+      console.error("PDF generation failed", e);
+    } finally {
+      setGeneratingPDF(false);
+    }
+  };
+
+  const tabs = [
+    { id: "profile",  label: "User Profile",    icon: User   },
+    { id: "alerts",   label: "Alert Prefs",      icon: Bell   },
+    { id: "security", label: "Security & Data",  icon: Shield },
+  ];
+
+  return (
+    <div className="max-w-[1400px] space-y-6">
+      <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}}>
+        <p className="section-tag mb-2">Configuration</p>
+        <h2 className="text-xl md:text-2xl md:text-3xl font-bold text-foreground">Settings</h2>
+        <p className="text-sm text-muted mt-2">System & account management</p>
+      </motion.div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-4 md:p-6">
+        <motion.div className="xl:col-span-1 space-y-1"
+          initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}} transition={{delay:0.1}}>
+          {tabs.map(({id,label,icon:Icon})=>(
+            <button key={id} onClick={()=>setTab(id as Tab)}
+              className={cn("w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all",
+                tab===id ? "bg-primary text-white shadow-md" : "text-muted hover:bg-accent hover:text-foreground")}>
+              <Icon className="w-4 h-4 shrink-0"/>
+              <span className="text-xs font-bold uppercase tracking-wider">{label}</span>
+            </button>
+          ))}
+          <div className="pt-4">
+            <button onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-muted hover:bg-red-50 hover:text-red-500 transition-all">
+              <LogOut className="w-4 h-4 shrink-0"/>
+              <span className="text-xs font-bold uppercase tracking-wider">Sign Out</span>
+            </button>
+          </div>
+        </motion.div>
+
+        <motion.div className="xl:col-span-3 space-y-5"
+          initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{delay:0.15}}>
+
+          {tab === "profile" && (
+            <>
+              <div className="premium-card p-4 md:p-8">
+                <h4 className="text-sm font-bold text-foreground mb-6">Profile Details</h4>
+                <div className="grid grid-cols-1 md:grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div>
+                    <label className="label-xs mb-2 block">Display Name</label>
+                    <input value={name} onChange={e=>setName(e.target.value)} placeholder="Your name" className="system-input"/>
+                  </div>
+                  <div>
+                    <label className="label-xs mb-2 block">Email</label>
+                    <input value={email} disabled className="system-input opacity-60 cursor-not-allowed"/>
+                  </div>
+                  <div>
+                    <label className="label-xs mb-2 block">Occupation</label>
+                    <select value={occupation} onChange={e=>setOccupation(e.target.value)} className="system-input">
+                      {["Student","Employee","Freelancer","Researcher","Other"].map(o=>(<option key={o}>{o}</option>))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label-xs mb-2 block">Age Range</label>
+                    <select value={ageRange} onChange={e=>setAgeRange(e.target.value)} className="system-input">
+                      {["18-24","25-34","35-44","45+"].map(a=>(<option key={a}>{a}</option>))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="premium-card p-4 md:p-8">
+                <h4 className="text-sm font-bold text-foreground mb-6">Wellness Preferences</h4>
+                <div className="space-y-6">
+                  <div>
+                    <div className="flex justify-between mb-2">
+                      <label className="label-xs">Daily Sleep Target</label>
+                      <span className="text-sm font-bold text-primary">{sleepTarget} hours</span>
+                    </div>
+                    <input type="range" min="4" max="12" value={sleepTarget}
+                      onChange={e=>setSleepTarget(Number(e.target.value))} className="w-full"/>
+                  </div>
+                  <div>
+                    <label className="label-xs mb-2 block">Known Stress Triggers</label>
+                    <textarea value={stressTriggers} onChange={e=>setStressTriggers(e.target.value)}
+                      placeholder="e.g. deadlines, public speaking..."
+                      rows={3} className="w-full border border-border rounded-xl p-4 text-sm outline-none focus:border-primary/40 resize-none text-foreground placeholder:text-muted-dim"/>
+                  </div>
+                  <div>
+                    <label className="label-xs mb-2 block">How should I talk to you?</label>
+                    <div className="flex gap-3 flex-wrap">
+                      {["Gentle","Balanced","Direct"].map(s=>(
+                        <button key={s} onClick={()=>setSupportStyle(s)}
+                          className={cn("px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all",
+                            supportStyle===s ? "bg-primary text-white shadow-md" : "border border-border text-muted hover:border-primary/30 hover:text-primary hover:bg-accent")}>
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="label-xs mt-2 text-muted">This helps the AI adapt its tone when chatting with you.</p>
+                  </div>
+                </div>
+              </div>
+
+              <button onClick={saveProfile} disabled={saving}
+                className={cn("btn-primary w-full py-4 rounded-xl flex items-center justify-center gap-2",
+                  saving&&"opacity-70 cursor-not-allowed")}>
+                {saved ? <><CheckCircle2 className="w-4 h-4"/> Saved!</>
+                  : saving ? <><Loader2 className="w-4 h-4 animate-spin"/> Saving...</>
+                  : <><Save className="w-4 h-4"/> Save Profile</>}
+              </button>
+            </>
+          )}
+
+          {tab === "alerts" && (
+            <div className="premium-card p-4 md:p-8">
+              <h4 className="text-sm font-bold text-foreground mb-6">Notification Preferences</h4>
+              <div className="space-y-4">
+                {[
+                  {label:"Daily Check-in Reminder", sub:"Remind me to log my mood daily"},
+                  {label:"Wellness Nudges",          sub:"Brief tips and breathing reminders"},
+                  {label:"Burnout Alerts",           sub:"Alert when burnout risk is high"},
+                  {label:"Weekly Summary",           sub:"Weekly wellness report"},
+                ].map(item=>(
+                  <div key={item.label} className="flex items-center justify-between p-5 rounded-xl bg-background border border-border hover:border-primary/20 transition-all">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{item.label}</p>
+                      <p className="label-xs mt-0.5">{item.sub}</p>
+                    </div>
+                    <button onClick={()=>setPushNotifs(p=>!p)}
+                      className={cn("w-12 h-6 rounded-full transition-all relative", pushNotifs?"bg-primary":"bg-border")}>
+                      <span className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all", pushNotifs?"left-7":"left-1")}/>
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button onClick={saveProfile} disabled={saving}
+                className="btn-primary w-full py-4 rounded-xl mt-6 flex items-center justify-center gap-2">
+                {saved?<><CheckCircle2 className="w-4 h-4"/>Saved!</>:<><Save className="w-4 h-4"/>Save Preferences</>}
+              </button>
+            </div>
+          )}
+
+          {tab === "security" && (
+            <>
+              <div className="premium-card p-4 md:p-8">
+                <h4 className="text-sm font-bold text-foreground mb-6">Authentication</h4>
+                <div className="space-y-4">
+                  <div>
+                    <label className="label-xs mb-2 block">Authentication Email</label>
+                    <input value={email} disabled className="system-input opacity-60 cursor-not-allowed"/>
+                  </div>
+                  <div>
+                    <label className="label-xs mb-2 block">New Password</label>
+                    <div className="relative">
+                      <input type={showPassword?"text":"password"} value={newPass}
+                        onChange={e=>setNewPass(e.target.value)}
+                        placeholder="Enter new password" className="system-input pr-12"/>
+                      <button onClick={()=>setShowPassword(p=>!p)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-primary transition-colors">
+                        {showPassword?<EyeOff className="w-4 h-4"/>:<Eye className="w-4 h-4"/>}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="premium-card p-4 md:p-8">
+                <div className="flex items-center gap-3 mb-4">
+                  <FileDown className="w-5 h-5 text-primary"/>
+                  <h4 className="text-sm font-bold text-foreground">Wellness Report</h4>
+                </div>
+                <p className="text-xs text-muted leading-relaxed mb-6">
+                  Download a full PDF report of your mental wellness data including AI insights, mood trends, and journal entries.
+                </p>
+                <button onClick={downloadReport} disabled={generatingPDF}
+                  className={cn("btn-primary w-full py-3 rounded-xl flex items-center justify-center gap-2",
+                    generatingPDF&&"opacity-70 cursor-not-allowed")}>
+                  {generatingPDF
+                    ? <><Loader2 className="w-4 h-4 animate-spin"/>Generating PDF...</>
+                    : <><FileDown className="w-4 h-4"/>Download Wellness Report</>
+                  }
+                </button>
+              </div>
+
+              <div className="premium-card p-4 md:p-8 border-red-100">
+                <div className="flex items-center gap-3 mb-4">
+                  <Trash2 className="w-5 h-5 text-red-500"/>
+                  <h4 className="text-sm font-bold text-red-600">Irreversible Actions</h4>
+                </div>
+                <p className="text-xs text-muted leading-relaxed mb-6">
+                  Purge all biometric data, journal entries, and account metadata. This cannot be undone.
+                </p>
+                <button className="w-full py-3 rounded-xl border-2 border-red-200 text-red-500 text-xs font-bold uppercase tracking-wider hover:bg-red-50 transition-all">
+                  Purge System Data
+                </button>
+              </div>
+            </>
+          )}
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+

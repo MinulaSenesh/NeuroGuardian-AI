@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #5F8A8A; /* Sage Slate - Calm & Professional */
+  --color-primary-dark: #4A6B6B;
+  --color-primary-light: #7DA3A3;
+  --color-background: #FAFBFA; /* Softer Pearl - Maximum Calm */
+  --color-foreground: #2D3748; /* Softer Charcoal for readability */
+  --color-muted: #718096;
+  --color-muted-dim: #A0AEC0;
+  --color-border: #EDF2F7;
+  --color-card: #FFFFFF;
+  
+  --radius-sm: 0.6rem;
+  --radius-md: 0.8rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --radius-2xl: 2.5rem;
+
+  /* Premium Spacing System */
+  --spacing-safe: 2rem;
+  --spacing-breath: 3.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-primary/10 selection:text-primary;
+    font-feature-settings: "cv02", "cv05", "cv08", "cv09", "cv11";
+  }
+}
+
+@layer components {
+  .premium-card {
+    @apply bg-card border border-border rounded-2xl transition-all duration-300;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.01);
+  }
+  
+  .premium-card:hover {
+    @apply border-primary/20;
+    box-shadow: 0 10px 15px -3px rgba(95, 138, 138, 0.05), 0 4px 6px -2px rgba(95, 138, 138, 0.02);
+  }
+  
+  .glass-effect {
+    @apply bg-white/70 backdrop-blur-md border border-white/20;
+  }
+
+  /* Custom input styling for a non-AI look */
+  .system-input {
+    @apply w-full h-11 px-4 rounded-xl border border-border bg-white text-sm transition-all duration-200 outline-none;
+  }
+  
+  .system-input:focus {
+    @apply border-primary ring-2 ring-primary/5 bg-white;
+  }
+  
+  /* Smooth scroll for the entire app */
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Animations for premium feel */
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}

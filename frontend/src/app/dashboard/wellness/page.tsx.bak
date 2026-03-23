@@ -1,0 +1,217 @@
+"use client";
+
+import React, { useEffect, useState } from 'react';
+import { GlassCard } from '@/components/ui/GlassCard';
+import { Button } from '@/components/ui/Button';
+import { motion } from 'framer-motion';
+import { Activity, Plus, TrendingUp, Sparkles, Wind, Brain, History, ArrowRight } from 'lucide-react';
+import { 
+  CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, XAxis, YAxis 
+} from 'recharts';
+import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/Skeleton';
+
+const moodData = [
+  { time: '6AM', level: 3 },
+  { time: '9AM', level: 4 },
+  { time: '12PM', level: 4.5 },
+  { time: '3PM', level: 3.5 },
+  { time: '6PM', level: 4.2 },
+  { time: '9PM', level: 4.8 },
+];
+
+export default function WellnessHub() {
+  const [isMounted, setIsMounted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<any[]>(moodData);
+
+  useEffect(() => {
+    setIsMounted(true);
+    // Simulate initial load and state audit
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="space-y-12">
+      {/* Page Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 py-2">
+        <div className="max-w-xl">
+           <p className="text-[10px] font-bold text-primary uppercase tracking-[0.3em] mb-4">Your Wellbeing</p>
+           <h1 className="text-4xl font-bold tracking-tight text-foreground leading-[1.1]">Mindful Balance</h1>
+           <p className="text-sm text-muted font-medium mt-4 leading-relaxed">
+             A quiet look at your inner world. Check in on your focus, rest, and emotional steady.
+           </p>
+        </div>
+        <div className="flex gap-4">
+           <Button variant="primary" size="md" className="gap-3 shadow-xl h-12 px-6">
+             <Plus className="w-4 h-4" />
+             <span className="text-[10px] font-bold uppercase tracking-widest">Add Entry</span>
+           </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Main Control Panel */}
+        <div className="lg:col-span-2 space-y-8">
+            <GlassCard className="p-10 border-border bg-white shadow-md min-h-[460px] flex flex-col">
+              <div className="flex items-center justify-between mb-12">
+                <div>
+                   <h3 className="text-base font-bold tracking-tight text-foreground uppercase mb-1">Your Vibe This Week</h3>
+                   <p className="text-[10px] font-bold text-muted uppercase tracking-[0.2em]">Flow and steady moments</p>
+                </div>
+                {!isLoading && !error && (
+                  <div className="flex items-center gap-6">
+                     <div className="flex items-center gap-2 px-3 py-1 rounded-md bg-green-50 border border-green-100">
+                        <TrendingUp className="w-3 h-3 text-green-600" />
+                        <span className="text-[10px] font-bold text-green-600 uppercase tracking-widest">Steady</span>
+                     </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex-1 w-full flex flex-col justify-center">
+                {isLoading ? (
+                  <div className="space-y-6">
+                    <Skeleton className="h-[250px] w-full rounded-2xl" />
+                    <div className="flex justify-between px-2">
+                       {[1,2,3,4,5,6].map(i => <Skeleton key={i} className="h-3 w-8 rounded-full" />)}
+                    </div>
+                  </div>
+                ) : error ? (
+                  <div className="flex flex-col items-center justify-center text-center p-10 bg-slate-50 rounded-2xl border border-dashed border-border">
+                    <History className="w-10 h-10 text-muted/30 mb-6" />
+                    <p className="text-sm font-bold text-muted uppercase tracking-widest mb-2">Sync Interrupted</p>
+                    <p className="text-xs text-muted/60 max-w-[200px] leading-relaxed">I'm having a little trouble quietening the noise. Let's try again in a moment.</p>
+                  </div>
+                ) : data.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center text-center p-10 bg-slate-50 rounded-2xl border border-dashed border-border">
+                    <Sparkles className="w-10 h-10 text-primary/30 mb-6" />
+                    <p className="text-sm font-bold text-primary uppercase tracking-widest mb-2">A Quiet Start</p>
+                    <p className="text-xs text-muted/60 max-w-[200px] leading-relaxed">You haven't checked in yet. Take a moment to share how you're feeling.</p>
+                  </div>
+                ) : (
+                  <div className="h-[300px] w-full">
+                    {isMounted && (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={data}>
+                          <defs>
+                            <linearGradient id="colorLevel" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.1}/>
+                              <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0.01}/>
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                          <XAxis 
+                            dataKey="time" 
+                            axisLine={false} 
+                            tickLine={false} 
+                            tick={{ fontSize: 10, fill: '#94A3B8', fontWeight: 600 }} 
+                          />
+                          <YAxis hide domain={[1, 5]} />
+                          <Tooltip 
+                            contentStyle={{ 
+                              backgroundColor: '#FFFFFF', 
+                              border: '1px solid #E2E8F0', 
+                              borderRadius: '12px',
+                              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                              fontSize: '11px',
+                              fontWeight: 'bold',
+                              textTransform: 'uppercase'
+                            }} 
+                          />
+                          <Area 
+                            type="monotone" 
+                            dataKey="level" 
+                            stroke="var(--color-primary)" 
+                            strokeWidth={2}
+                            fillOpacity={1} 
+                            fill="url(#colorLevel)" 
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                )}
+              </div>
+            </GlassCard>
+
+           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <div className="premium-card p-10 bg-white">
+                 <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center mb-8">
+                    <Wind className="w-6 h-6 text-primary" />
+                 </div>
+                 <h4 className="text-sm font-bold tracking-tight text-foreground uppercase mb-3">Gentle Breathing</h4>
+                 <p className="text-xs text-muted leading-relaxed font-medium mb-8">
+                   Follow the anchor of your breath to find a moment of peace and reset.
+                 </p>
+                 <Button variant="sage" className="w-full rounded-xl h-11 text-[10px] font-bold tracking-widest uppercase">Start Journey</Button>
+              </div>
+              <div className="premium-card p-10 bg-white">
+                 <div className="w-12 h-12 rounded-2xl bg-primary/5 border border-primary/10 flex items-center justify-center mb-8">
+                    <Sparkles className="w-6 h-6 text-primary" />
+                 </div>
+                 <h4 className="text-sm font-bold tracking-tight text-foreground uppercase mb-3">Quiet Thoughts</h4>
+                 <p className="text-xs text-muted leading-relaxed font-medium mb-8">
+                   Note down small moments of joy and celebrate your inner light.
+                 </p>
+                 <Button variant="sage" className="w-full rounded-xl h-11 text-[10px] font-bold tracking-widest uppercase">Take a Moment</Button>
+              </div>
+           </div>
+        </div>
+
+        {/* Sidebar Monitoring */}
+        <div className="space-y-8">
+           <GlassCard className="p-8 border-border bg-white">
+              <div className="flex items-center gap-3 mb-10 pb-6 border-b border-border">
+                 <Activity className="w-5 h-5 text-primary" />
+                 <h3 className="text-xs font-bold uppercase tracking-widest text-foreground">Your Patterns</h3>
+              </div>
+              
+              <div className="space-y-8">
+                 {[
+                   { label: "Stress Index", value: "Low", color: "text-green-600" },
+                   { label: "Sleep Hygiene", value: "84%", color: "text-primary" },
+                   { label: "Focus Capacity", value: "92%", color: "text-primary" },
+                   { label: "Rest Ratio", value: "1:4", color: "text-muted" }
+                 ].map((stat, i) => (
+                   <div key={i} className="flex flex-col gap-3">
+                      <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest">
+                         <span className="text-muted">{stat.label}</span>
+                         <span className={stat.color}>{stat.value}</span>
+                      </div>
+                      <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                         <div className="h-full bg-primary" style={{ width: '70%' }} />
+                      </div>
+                   </div>
+                 ))}
+              </div>
+
+              <div className="mt-12 pt-10 border-t border-border">
+                 <div className="flex items-center gap-4 text-[10px] font-bold text-muted uppercase tracking-widest leading-loose">
+                    <History className="w-4 h-4 text-primary opacity-50" />
+                    <span>Last Sync: 12m ago</span>
+                 </div>
+              </div>
+           </GlassCard>
+
+           <div className="premium-card p-10 bg-primary/5 border-primary/20 relative group cursor-pointer overflow-hidden">
+              <Brain className="absolute -right-6 -bottom-6 w-32 h-32 text-primary opacity-5 rotate-12 transition-transform group-hover:scale-110" />
+              <p className="text-[10px] font-bold text-primary uppercase tracking-[0.3em] mb-4">A Soft Nudge</p>
+              <h5 className="text-lg font-bold tracking-tight text-foreground mb-4 leading-tight">Finding Your Calm</h5>
+              <p className="text-xs text-muted leading-relaxed font-medium mb-8">
+                It looks like you've been working hard. Maybe a quiet moment would help you feel refreshed?
+              </p>
+              <div className="flex items-center gap-3 text-xs font-bold text-primary group-hover:gap-5 transition-all">
+                 <span>Take a break</span>
+                 <ArrowRight className="w-4 h-4" />
+              </div>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
