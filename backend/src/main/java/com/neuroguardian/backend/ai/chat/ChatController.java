@@ -40,6 +40,14 @@ public class ChatController {
         return ResponseEntity.ok(dtos);
     }
 
+    @DeleteMapping
+    public ResponseEntity<Map<String, String>> clearHistory(
+            @AuthenticationPrincipal User user
+    ) {
+        chatService.clearChatHistory(user.getId());
+        return ResponseEntity.ok(Map.of("status", "cleared"));
+    }
+
     // Return clean DTO without circular user references
     private Map<String, Object> toDto(ChatMessage msg) {
         Map<String, Object> dto = new HashMap<>();

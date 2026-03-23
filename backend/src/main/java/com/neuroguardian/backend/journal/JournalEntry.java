@@ -2,6 +2,7 @@ package com.neuroguardian.backend.journal;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.neuroguardian.backend.user.User;
+import com.neuroguardian.backend.security.AttributeEncryptor;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ public class JournalEntry {
     private User user;
 
     @Column(columnDefinition = "TEXT", nullable = false)
+    @Convert(converter = AttributeEncryptor.class)
     private String content;
 
     private String moodTag;
