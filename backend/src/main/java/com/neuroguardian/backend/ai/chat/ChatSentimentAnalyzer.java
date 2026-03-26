@@ -11,25 +11,28 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 public class ChatSentimentAnalyzer {
 
     private final WellnessService wellnessService;
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
-    private final String ollamaUrl;
-    private final String ollamaModel;
+    private final AiProvider aiProvider;
 
     public ChatSentimentAnalyzer(
             WellnessService wellnessService,
             RestTemplateBuilder builder,
             ObjectMapper objectMapper,
+            @Value("${ai.provider:ollama}") String providerType,
             @Value("${ollama.url:http://localhost:11434}") String ollamaUrl,
-            @Value("${ollama.model:mistral}") String ollamaModel
+            @Value("${ollama.model:mistral}") String ollamaModel,
+            @Value("${google.gemini.api-key:}") String geminiApiKey,
+            @Value("${groq.api-key:}") String groqApiKey,
+            @Value("${groq.model:llama-3.1-8b-instant}") String groqModel
     ) {
         this.wellnessService = wellnessService;
         this.objectMapper = objectMapper;
@@ -37,8 +40,14 @@ public class ChatSentimentAnalyzer {
             .setConnectTimeout(Duration.ofSeconds(30))
             .setReadTimeout(Duration.ofSeconds(120))
             .build();
-        this.ollamaUrl = ollamaUrl;
-        this.ollamaModel = ollamaModel;
+        
+        if ("gemini".equalsIgnoreCase(providerType)) {
+            this.aiProvider = new GeminiProvider(this.restTemplate, geminiApiKey);
+        } else if ("groq".equalsIgnoreCase(providerType)) {
+            this.aiProvider = new GroqProvider(this.restTemplate, groqApiKey, groqModel);
+        } else {
+            this.aiProvider = new OllamaProvider(this.restTemplate, ollamaUrl, ollamaModel);
+        }
     }
 
     @Async
@@ -48,63 +57,47 @@ public class ChatSentimentAnalyzer {
         }
 
         try {
-            Map<String, Object> request = new HashMap<>();
-            request.put("model", ollamaModel);
-            request.put("stream", false);
-
-            Map<String, Object> options = new HashMap<>();
-            options.put("temperature", 0.1); // Keep it deterministic
-            request.put("options", options);
-
-            String prompt = "You are a wellness data extractor. Extract two psychological metrics from the user's message: \n" +
+            String prompt = "You are a wellness data extractor. Extract these psychological metrics from the user's message: \n" +
                 "1. mood_score (1 to 5, where 1 is very depressed/sad, 3 is neutral/okay, 5 is very happy/energized). \n" +
-                "2. stress_level (1 to 10, where 1 is completely relaxed, 10 is severely stressed/anxious). \n" +
-                "3. triggers (a short 1-3 word phrase describing what is causing stress, or an empty string if none). \n" +
-                "If the message is neutral, return mood_score: 3 and stress_level: 2. \n" +
+                "2. energy_level (1 to 5, where 1 is exhausted/drained, 3 is normal, 5 is very energetic/pumped). \n" +
+                "3. stress_level (1 to 10, where 1 is completely relaxed, 10 is severely stressed/anxious). \n" +
+                "4. triggers (a short 1-3 word phrase describing what is causing stress, or an empty string if none). \n" +
+                "If the message is neutral, return mood_score: 3, energy_level: 3, and stress_level: 2. \n" +
                 "RETURN ONLY RAW JSON. Do not include markdown blocks, explanation, or anything else. \n" +
-                "Example format: {\"mood_score\": 3, \"stress_level\": 5, \"triggers\": \"work deadlines\"}";
+                "Example format: {\"mood_score\": 3, \"energy_level\": 4, \"stress_level\": 5, \"triggers\": \"work deadlines\"}";
 
-            request.put("messages", List.of(
-                Map.of("role", "system", "content", prompt),
-                Map.of("role", "user", "content", userMessage)
-            ));
+            String reply = aiProvider.generateResponse(prompt, List.of(), userMessage);
 
-            @SuppressWarnings("unchecked")
-            Map<String, Object> response = restTemplate.postForObject(ollamaUrl + "/api/chat", request, Map.class);
-
-            if (response != null && response.containsKey("message")) {
-                @SuppressWarnings("unchecked")
-                Map<String, String> msgResponse = (Map<String, String>) response.get("message");
-                String reply = msgResponse.get("content");
+            if (reply != null) {
+                // Extract just the JSON block in case the LLM adds conversational text
+                int startIdx = reply.indexOf('{');
+                int endIdx = reply.lastIndexOf('}');
                 
-                if (reply != null) {
-                    // Extract just the JSON block in case Mistral adds conversational text
-                    int startIdx = reply.indexOf('{');
-                    int endIdx = reply.lastIndexOf('}');
+                if (startIdx >= 0 && endIdx >= startIdx) {
+                    reply = reply.substring(startIdx, endIdx + 1);
                     
-                    if (startIdx >= 0 && endIdx >= startIdx) {
-                        reply = reply.substring(startIdx, endIdx + 1);
-                        
-                        JsonNode json = objectMapper.readTree(reply);
-                        int moodScore = json.has("mood_score") ? json.get("mood_score").asInt() : 3;
-                        int stressLevel = json.has("stress_level") ? json.get("stress_level").asInt() : 2;
-                        String triggers = json.has("triggers") ? json.get("triggers").asText() : "";
+                    JsonNode json = objectMapper.readTree(reply);
+                    int moodScore = json.has("mood_score") ? json.get("mood_score").asInt() : 3;
+                    int energyLevel = json.has("energy_level") ? json.get("energy_level").asInt() : 3;
+                    int stressLevel = json.has("stress_level") ? json.get("stress_level").asInt() : 2;
+                    String triggers = json.has("triggers") ? json.get("triggers").asText() : "";
 
-                        // Validate ranges
-                        moodScore = Math.max(1, Math.min(5, moodScore));
-                        stressLevel = Math.max(1, Math.min(10, stressLevel));
+                    // Validate ranges
+                    moodScore = Math.max(1, Math.min(5, moodScore));
+                    energyLevel = Math.max(1, Math.min(5, energyLevel));
+                    stressLevel = Math.max(1, Math.min(10, stressLevel));
 
-                        // Save to database
-                        // Save to database continuously so charts always update
-                        wellnessService.saveMood(user, moodScore, 3, "Extracted from AI chat");
-                        wellnessService.saveStress(user, stressLevel, triggers);
-                    } else {
-                        System.err.println("=== ChatSentimentAnalyzer failed to find JSON: " + reply + " ===");
-                    }
+                    // Save to database with dynamic energy
+                    wellnessService.saveMood(user, moodScore, energyLevel, "Extracted from AI chat");
+                    wellnessService.saveStress(user, stressLevel, triggers);
+
+                    log.info("SentimentAnalyzer: mood={} energy={} stress={} triggers={}", moodScore, energyLevel, stressLevel, triggers);
+                } else {
+                    log.error("ChatSentimentAnalyzer failed to find JSON: {}", reply);
                 }
             }
         } catch (Exception e) {
-            System.err.println("=== ChatSentimentAnalyzer ERROR: " + e.getMessage() + " ===");
+            log.error("ChatSentimentAnalyzer ERROR: {}", e.getMessage(), e);
         }
     }
 }

@@ -14,19 +14,21 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import java.time.Duration;
 import java.util.*;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 public class ChatService {
 
     private final ChatRepository chatRepository;
     private final WellnessService wellnessService;
+
     private final JournalRepository journalRepository;
     private final UserProfileRepository userProfileRepository;
     private final ChatSentimentAnalyzer sentimentAnalyzer;
     private final CrisisDetectionService crisisDetectionService;
     private final RestTemplate restTemplate;
-    private final String ollamaUrl;
-    private final String ollamaModel;
+    private final AiProvider aiProvider;
 
     public ChatService(
             ChatRepository chatRepository,
@@ -36,8 +38,12 @@ public class ChatService {
             ChatSentimentAnalyzer sentimentAnalyzer,
             CrisisDetectionService crisisDetectionService,
             RestTemplateBuilder builder,
+            @Value("${ai.provider:ollama}") String providerType,
             @Value("${ollama.url:http://localhost:11434}") String ollamaUrl,
-            @Value("${ollama.model:mistral}") String ollamaModel
+            @Value("${ollama.model:mistral}") String ollamaModel,
+            @Value("${google.gemini.api-key:}") String geminiApiKey,
+            @Value("${groq.api-key:}") String groqApiKey,
+            @Value("${groq.model:llama-3.1-8b-instant}") String groqModel
     ) {
         this.chatRepository = chatRepository;
         this.wellnessService = wellnessService;
@@ -46,12 +52,18 @@ public class ChatService {
         this.sentimentAnalyzer = sentimentAnalyzer;
         this.crisisDetectionService = crisisDetectionService;
         this.restTemplate = builder
-            .setConnectTimeout(Duration.ofSeconds(30))
-            .setReadTimeout(Duration.ofSeconds(180))
+            .setConnectTimeout(Duration.ofSeconds(Duration.ofSeconds(30).toSeconds()))
+            .setReadTimeout(Duration.ofSeconds(Duration.ofSeconds(180).toSeconds()))
             .build();
-        this.ollamaUrl = ollamaUrl;
-        this.ollamaModel = ollamaModel;
-        System.out.println("=== ChatService initialized: " + ollamaModel + " ===");
+        
+        if ("gemini".equalsIgnoreCase(providerType)) {
+            this.aiProvider = new GeminiProvider(this.restTemplate, geminiApiKey);
+        } else if ("groq".equalsIgnoreCase(providerType)) {
+            this.aiProvider = new GroqProvider(this.restTemplate, groqApiKey, groqModel);
+        } else {
+            this.aiProvider = new OllamaProvider(this.restTemplate, ollamaUrl, ollamaModel);
+        }
+        log.info("ChatService initialized with AI Provider: {}", aiProvider.getName());
     }
 
     public ChatMessage saveMessage(User user, String content, boolean isAi) {
@@ -91,7 +103,7 @@ public class ChatService {
         // If the user's message indicates self-harm or severe crisis, immediately
         // bypass the LLM processing and return a hardcoded, clinical safety response.
         if (crisisDetectionService.isCrisis(userMessage)) {
-            System.err.println("🚨 EMERGENCY DETECTED: Bypassing LLM and sending crisis support to " + userName);
+            log.warn("🚨 EMERGENCY DETECTED: Bypassing LLM and sending crisis support to {}", userName);
             String safeResponse = crisisDetectionService.getEmergencySupportMessage(userName);
             sentimentAnalyzer.analyzeAndSave(user, userMessage); // Still run sentiment extraction for analytics
             return safeResponse;
@@ -120,41 +132,29 @@ public class ChatService {
         Map<String, String> userMsg = new HashMap<>();
         userMsg.put("role", "user");
         userMsg.put("content", userMessage);
-        messages.add(userMsg);
+        // We don't add current userMsg to history list here, providers handle current message separately
+        
+        // Prepare history chunk for provider (already in role/content format)
+        List<Map<String, String>> providerHistory = new ArrayList<>();
+        if (!history.isEmpty()) {
+            for (int i = history.size() - 1; i >= 0; i--) {
+                ChatMessage msg = history.get(i);
+                providerHistory.add(Map.of("role", msg.isAi() ? "assistant" : "user", "content", msg.getContent()));
+            }
+        }
 
         try {
-            Map<String, Object> request = new HashMap<>();
-            request.put("model", ollamaModel);
-            request.put("messages", messages);
-            request.put("stream", false);
+            String systemPrompt = buildSystemPrompt(userName, moods, stressLogs, journals, profile, history);
+            String reply = aiProvider.generateResponse(systemPrompt, providerHistory, userMessage);
 
-            Map<String, Object> options = new HashMap<>();
-            options.put("temperature", 0.7);
-            options.put("top_p", 0.9);
-            options.put("num_predict", 250);
-            options.put("repeat_penalty", 1.3);
-            request.put("options", options);
-
-            @SuppressWarnings("unchecked")
-            Map<String, Object> response = restTemplate.postForObject(
-                ollamaUrl + "/api/chat", request, Map.class);
-
-            if (response != null && response.containsKey("message")) {
-                @SuppressWarnings("unchecked")
-                Map<String, String> msgResponse = (Map<String, String>) response.get("message");
-                String reply = msgResponse.get("content");
-                if (reply != null && !reply.isBlank()) {
-                    
-                    // Trigger async background sentiment extraction to update dashboard charts
-                    sentimentAnalyzer.analyzeAndSave(user, userMessage);
-
-                    return cleanReply(reply);
-                }
+            if (reply != null && !reply.isBlank()) {
+                // Trigger async background sentiment extraction to update dashboard charts
+                sentimentAnalyzer.analyzeAndSave(user, userMessage);
+                return cleanReply(reply);
             }
             return getFallbackResponse();
         } catch (Exception e) {
-            System.err.println("=== Ollama ERROR: " + e.getClass().getName() + ": " + e.getMessage() + " ===");
-            e.printStackTrace();
+            log.error("AI Provider ERROR ({}): {}", aiProvider.getName(), e.getMessage(), e);
             return getFallbackResponse();
         }
     }

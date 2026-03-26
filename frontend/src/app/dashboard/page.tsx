@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, XAxis, YAxis } from "recharts";
-import { Award, Zap, Brain, Sparkles, ArrowRight, Wind, Calendar, Activity, CheckCircle2, Circle, ChevronRight } from "lucide-react";
+import { Award, Zap, Brain, Sparkles, ArrowRight, Wind, Calendar, Activity, CheckCircle2, Circle, ChevronRight, Heart, Leaf } from "lucide-react";
 import Link from "next/link";
 import { fetchWithAuth } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
@@ -52,7 +52,7 @@ export default function DashboardOverview() {
   const [analytics, setAnalytics] = useState<any>(null);
   const [userName, setUserName] = useState("there");
   const [loading, setLoading] = useState(true);
-  const [showBreathing, setShowBreathing] = useState(false);
+  const [showBreathing, setShowBreathing] = useState<"gentle" | "quick" | "relax" | null>(null);
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -72,7 +72,7 @@ export default function DashboardOverview() {
       if (Array.isArray(habitsData)) setHabits(habitsData);
       if (Array.isArray(moods) && moods.length > 0) {
         setTotalMoods(moods.length);
-        const chartData = moods.slice(0,7).reverse().map((m:any) => {
+        const chartData = moods.slice(0,20).reverse().map((m:any) => {
           const d = new Date(m.timestamp);
           const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
           const hours = d.getHours();
@@ -80,7 +80,7 @@ export default function DashboardOverview() {
           const ampm = hours >= 12 ? "PM" : "AM";
           const h = hours % 12 || 12;
           // If entries span multiple days show day name, else show time
-          const allSameDay = moods.slice(0,7).every((m2:any) =>
+          const allSameDay = moods.slice(0,20).every((m2:any) =>
             new Date(m2.timestamp).toDateString() === d.toDateString()
           );
           const label = allSameDay ? `${h}:${mins}${ampm}` : days[d.getDay()];
@@ -149,11 +149,11 @@ export default function DashboardOverview() {
           <p className="text-sm text-muted leading-relaxed max-w-lg">
             {totalMoods > 0
               ? `You have logged ${totalMoods} mood entries so far. Keep it up!`
-              : "Your mind is finding its balance. Log your first mood to see real insights! 💙"}
+              : <>Your mind is finding its balance. Log your first mood to see real insights! <Heart className="w-3.5 h-3.5 text-blue-400 fill-blue-400 inline-block mb-0.5 ml-1" /></>}
           </p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <button onClick={()=>setShowBreathing(true)}
+          <button onClick={()=>setShowBreathing("relax")}
             className="flex items-center gap-2.5 px-5 py-3 rounded-xl border border-border bg-white hover:bg-accent hover:border-primary/20 transition-all text-muted hover:text-foreground">
             <Calendar className="w-4 h-4"/><span className="label-xs">Pause & Breathe</span>
           </button>
@@ -195,7 +195,7 @@ export default function DashboardOverview() {
       </div>
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-1 md:grid-cols-3 gap-4 md:gap-4 md:p-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-4 md:p-6">
         <div className="xl:col-span-2 space-y-5">
 
           {/* Chart */}
@@ -231,7 +231,7 @@ export default function DashboardOverview() {
 
           {/* Quick Actions */}
           <motion.div className="grid grid-cols-1 sm:grid-cols-2 gap-5" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:0.3}}>
-            <div onClick={()=>setShowBreathing(true)}
+            <div onClick={()=>setShowBreathing("gentle")}
               className="premium-card p-4 md:p-6 flex items-center gap-5 cursor-pointer group border-dashed border-2 hover:border-primary/30 hover:bg-accent/50">
               <div className="w-12 h-12 rounded-xl bg-background border border-border flex items-center justify-center shrink-0 group-hover:bg-accent group-hover:border-primary/20 transition-all">
                 <Wind className="w-5 h-5 text-muted group-hover:text-primary transition-colors"/>
@@ -301,18 +301,18 @@ export default function DashboardOverview() {
             <div className="absolute -right-6 -top-4 md:p-6 opacity-[0.07]">
               <Brain className="w-36 h-36 text-white"/>
             </div>
-            <p className="section-tag mb-3" style={{color:"#6BA8A8"}}>A Gentle Nudge 💙</p>
+            <p className="section-tag mb-3 flex items-center gap-1.5" style={{color:"#6BA8A8"}}>A Gentle Nudge <Heart className="w-3.5 h-3.5 fill-current"/></p>
             <h5 className="text-lg font-bold text-white leading-tight mb-3">
-              {moodHistory.length===0?"Start your journey!":"Keep the momentum! 🌿"}
+              {moodHistory.length===0?"Start your journey!":<>Keep the momentum! <Leaf className="w-4 h-4 inline-block text-emerald-400"/></>}
             </h5>
             <p className="text-sm text-slate-400 leading-relaxed mb-6">
               {moodHistory.length===0
                 ?"Log your first mood to start seeing real AI insights."
                 :"You have been doing great. A short rest could help you feel refreshed."}
             </p>
-            <button onClick={()=>setShowBreathing(true)}
+            <button onClick={()=>setShowBreathing("relax")}
               className="flex items-center gap-2 hover:text-white transition-colors group" style={{color:"#6BA8A8"}}>
-              <span className="text-xs font-bold uppercase tracking-wider">Take a breath 🌿</span>
+              <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">Take a breath <Wind className="w-3.5 h-3.5"/></span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5"/>
             </button>
           </motion.div>
@@ -321,7 +321,7 @@ export default function DashboardOverview() {
 
       {/* Breathing Modal */}
       <AnimatePresence>
-        {showBreathing && <BreathworkModal onClose={()=>setShowBreathing(false)}/>}
+        {showBreathing && <BreathworkModal mode={showBreathing} onClose={()=>setShowBreathing(null)}/>}
       </AnimatePresence>
     </div>
   );

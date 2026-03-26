@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown } from "lucide-react";
 import { generateWellnessReport } from "@/lib/generatePDF";
+import { useNotificationContext } from "@/context/NotificationContext";
 
 type Tab = "profile" | "alerts" | "security";
 
 export default function SettingsPage() {
   const router = useRouter();
   const { logout } = useAuthStore();
+  const notifCtx = useNotificationContext();
   const [tab, setTab] = useState<Tab>("profile");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -23,10 +25,14 @@ export default function SettingsPage() {
   const [sleepTarget, setSleepTarget] = useState(8);
   const [stressTriggers, setStressTriggers] = useState("");
   const [supportStyle, setSupportStyle] = useState("Balanced");
-  const [pushNotifs, setPushNotifs] = useState(true);
+  const [notifDaily, setNotifDaily] = useState(true);
+  const [notifNudges, setNotifNudges] = useState(true);
+  const [notifBurnout, setNotifBurnout] = useState(true);
+  const [notifWeekly, setNotifWeekly] = useState(true);
   const [email, setEmail] = useState("");
   const [newPass, setNewPass] = useState("");
   const [generatingPDF, setGeneratingPDF] = useState(false);
+  const [notifTestMsg, setNotifTestMsg] = useState<string | null>(null);
 
   useEffect(() => {
     fetchWithAuth("/profile").then(r=>r.json()).then(data => {
@@ -36,7 +42,10 @@ export default function SettingsPage() {
       if (data.sleepTargetHours) setSleepTarget(data.sleepTargetHours);
       if (data.stressTriggers) setStressTriggers(data.stressTriggers);
       if (data.preferredSupportStyle) setSupportStyle(data.preferredSupportStyle);
-      if (data.pushNotificationsEnabled !== undefined) setPushNotifs(data.pushNotificationsEnabled);
+      if (data.notifDailyCheckIn !== undefined) setNotifDaily(data.notifDailyCheckIn);
+      if (data.notifWellnessNudges !== undefined) setNotifNudges(data.notifWellnessNudges);
+      if (data.notifBurnoutAlerts !== undefined) setNotifBurnout(data.notifBurnoutAlerts);
+      if (data.notifWeeklySummary !== undefined) setNotifWeekly(data.notifWeeklySummary);
       if (data.email) setEmail(data.email);
     }).catch(()=>{});
 
@@ -55,7 +64,10 @@ export default function SettingsPage() {
           sleepTargetHours: sleepTarget,
           stressTriggers,
           preferredSupportStyle: supportStyle,
-          pushNotificationsEnabled: pushNotifs,
+          notifDailyCheckIn: notifDaily,
+          notifWellnessNudges: notifNudges,
+          notifBurnoutAlerts: notifBurnout,
+          notifWeeklySummary: notifWeekly,
           privacyConsented: true
         })
       });
@@ -224,26 +236,51 @@ export default function SettingsPage() {
 
           {tab === "alerts" && (
             <div className="premium-card p-4 md:p-8">
-              <h4 className="text-sm font-bold text-foreground mb-6">Notification Preferences</h4>
+              <div className="flex items-center justify-between mb-6">
+                <h4 className="text-sm font-bold text-foreground">Notification Preferences</h4>
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-green-100 text-green-700">
+                  ✓ In-App Alerts
+                </span>
+              </div>
+
               <div className="space-y-4">
                 {[
-                  {label:"Daily Check-in Reminder", sub:"Remind me to log my mood daily"},
-                  {label:"Wellness Nudges",          sub:"Brief tips and breathing reminders"},
-                  {label:"Burnout Alerts",           sub:"Alert when burnout risk is high"},
-                  {label:"Weekly Summary",           sub:"Weekly wellness report"},
+                  {label:"Daily Check-in Reminder", sub:"Remind me to log my mood every 2 hours", state: notifDaily, setter: setNotifDaily},
+                  {label:"Wellness Nudges",          sub:"Brief tips and breathing reminders every 90 min", state: notifNudges, setter: setNotifNudges},
+                  {label:"Burnout Alerts",           sub:"Alert when burnout risk is high (checks every 3h)", state: notifBurnout, setter: setNotifBurnout},
+                  {label:"Weekly Summary",           sub:"Wellness report reminder on Sundays", state: notifWeekly, setter: setNotifWeekly},
                 ].map(item=>(
                   <div key={item.label} className="flex items-center justify-between p-5 rounded-xl bg-background border border-border hover:border-primary/20 transition-all">
                     <div>
                       <p className="text-sm font-semibold text-foreground">{item.label}</p>
                       <p className="label-xs mt-0.5">{item.sub}</p>
                     </div>
-                    <button onClick={()=>setPushNotifs(p=>!p)}
-                      className={cn("w-12 h-6 rounded-full transition-all relative", pushNotifs?"bg-primary":"bg-border")}>
-                      <span className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all", pushNotifs?"left-7":"left-1")}/>
+                    <button onClick={() => {
+                        const newState = !item.state;
+                        item.setter(newState);
+                        if (newState) {
+                          notifCtx.addToast(`✓ ${item.label} Enabled`, "You'll now receive this notification from NeuroGuardian.", "test");
+                        }
+                        const prefs = {
+                          notifDailyCheckIn: item.label.includes("Daily") ? newState : notifDaily,
+                          notifWellnessNudges: item.label.includes("Nudges") ? newState : notifNudges,
+                          notifBurnoutAlerts: item.label.includes("Burnout") ? newState : notifBurnout,
+                          notifWeeklySummary: item.label.includes("Weekly") ? newState : notifWeekly,
+                        };
+                        fetchWithAuth("/profile", {
+                          method: "PUT",
+                          body: JSON.stringify({ name, ageRange, occupation, sleepTargetHours: sleepTarget, stressTriggers, preferredSupportStyle: supportStyle, ...prefs, privacyConsented: true })
+                        }).catch(() => {});
+                      }}
+                      className={cn("w-12 h-6 rounded-full transition-all relative", item.state?"bg-primary":"bg-border")}>
+                      <span className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all", item.state?"left-7":"left-1")}/>
                     </button>
                   </div>
                 ))}
               </div>
+
+
+
               <button onClick={saveProfile} disabled={saving}
                 className="btn-primary w-full py-4 rounded-xl mt-6 flex items-center justify-center gap-2">
                 {saved?<><CheckCircle2 className="w-4 h-4"/>Saved!</>:<><Save className="w-4 h-4"/>Save Preferences</>}

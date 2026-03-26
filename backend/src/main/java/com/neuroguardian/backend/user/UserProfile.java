@@ -32,4 +32,12 @@ public class UserProfile {
     private String emergencyContact;
     private boolean privacyConsented;
     private boolean pushNotificationsEnabled;
+    @Column(columnDefinition = "boolean default false")
+    private boolean notifDailyCheckIn;
+    @Column(columnDefinition = "boolean default false")
+    private boolean notifWellnessNudges;
+    @Column(columnDefinition = "boolean default false")
+    private boolean notifBurnoutAlerts;
+    @Column(columnDefinition = "boolean default false")
+    private boolean notifWeeklySummary;
 }

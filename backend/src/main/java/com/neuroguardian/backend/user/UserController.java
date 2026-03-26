@@ -42,6 +42,10 @@ public class UserController {
         dto.put("emergencyContact", p.getEmergencyContact());
         dto.put("privacyConsented", p.isPrivacyConsented());
         dto.put("pushNotificationsEnabled", p.isPushNotificationsEnabled());
+        dto.put("notifDailyCheckIn", p.isNotifDailyCheckIn());
+        dto.put("notifWellnessNudges", p.isNotifWellnessNudges());
+        dto.put("notifBurnoutAlerts", p.isNotifBurnoutAlerts());
+        dto.put("notifWeeklySummary", p.isNotifWeeklySummary());
         return dto;
     }
 }

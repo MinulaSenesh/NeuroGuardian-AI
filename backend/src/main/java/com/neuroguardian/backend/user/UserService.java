@@ -25,6 +25,10 @@ public class UserService {
         existing.setEmergencyContact(profile.getEmergencyContact());
         existing.setPrivacyConsented(profile.isPrivacyConsented());
         existing.setPushNotificationsEnabled(profile.isPushNotificationsEnabled());
+        existing.setNotifDailyCheckIn(profile.isNotifDailyCheckIn());
+        existing.setNotifWellnessNudges(profile.isNotifWellnessNudges());
+        existing.setNotifBurnoutAlerts(profile.isNotifBurnoutAlerts());
+        existing.setNotifWeeklySummary(profile.isNotifWeeklySummary());
         return userProfileRepository.save(existing);
     }
 }

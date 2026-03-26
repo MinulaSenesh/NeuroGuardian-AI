@@ -3,12 +3,19 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+export interface User {
+  id: number;
+  email: string;
+  name?: string;
+  roles?: string[];
+}
+
 interface AuthState {
   token: string | null;
-  user: any | null;
+  user: User | null;
   isLoading: boolean;
   error: string | null;
-  setAuth: (token: string, user: any) => void;
+  setAuth: (token: string, user: User) => void;
   logout: () => void;
   login: (email: string, pass: string) => Promise<boolean>;
   register: (email: string, pass: string) => Promise<boolean>;
@@ -26,7 +33,8 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, pass) => {
         set({ isLoading: true, error: null });
         try {
-          const res = await fetch('http://localhost:8080/api/v1/auth/login', {
+          const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+          const res = await fetch(`${API_URL}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password: pass })
@@ -57,7 +65,8 @@ export const useAuthStore = create<AuthState>()(
       register: async (email, pass) => {
         set({ isLoading: true, error: null });
         try {
-          const res = await fetch('http://localhost:8080/api/v1/auth/register', {
+          const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+          const res = await fetch(`${API_URL}/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password: pass })

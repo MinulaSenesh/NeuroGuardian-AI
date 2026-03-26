@@ -1,7 +1,6 @@
 package com.neuroguardian.backend.wellness;
 
-import com.neuroguardian.backend.ai.chat.ChatMessage;
-import com.neuroguardian.backend.ai.chat.ChatRepository;
+import com.neuroguardian.backend.ai.chat.*;
 import com.neuroguardian.backend.journal.JournalEntry;
 import com.neuroguardian.backend.journal.JournalRepository;
 import com.neuroguardian.backend.user.User;
@@ -16,7 +15,9 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 public class RiskService {
 
@@ -25,9 +26,7 @@ public class RiskService {
     private final ChatRepository chatRepository;
     private final JournalRepository journalRepository;
     private final UserProfileRepository userProfileRepository;
-    private final RestTemplate restTemplate;
-    private final String ollamaUrl;
-    private final String ollamaModel;
+    private final AiProvider aiProvider;
 
     public RiskService(
             RiskRepository riskRepository,
@@ -36,20 +35,32 @@ public class RiskService {
             JournalRepository journalRepository,
             UserProfileRepository userProfileRepository,
             RestTemplateBuilder builder,
+            @Value("${ai.provider:ollama}") String providerType,
             @Value("${ollama.url:http://localhost:11434}") String ollamaUrl,
-            @Value("${ollama.model:mistral}") String ollamaModel
+            @Value("${ollama.model:mistral}") String ollamaModel,
+            @Value("${google.gemini.api-key:}") String geminiApiKey,
+            @Value("${groq.api-key:}") String groqApiKey,
+            @Value("${groq.model:llama-3.1-8b-instant}") String groqModel
     ) {
         this.riskRepository = riskRepository;
         this.wellnessService = wellnessService;
         this.chatRepository = chatRepository;
         this.journalRepository = journalRepository;
         this.userProfileRepository = userProfileRepository;
-        this.restTemplate = builder
+
+        RestTemplate restTemplate = builder
             .setConnectTimeout(Duration.ofSeconds(10))
             .setReadTimeout(Duration.ofSeconds(120))
             .build();
-        this.ollamaUrl = ollamaUrl;
-        this.ollamaModel = ollamaModel;
+
+        if ("gemini".equalsIgnoreCase(providerType)) {
+            this.aiProvider = new GeminiProvider(restTemplate, geminiApiKey);
+        } else if ("groq".equalsIgnoreCase(providerType)) {
+            this.aiProvider = new GroqProvider(restTemplate, groqApiKey, groqModel);
+        } else {
+            this.aiProvider = new OllamaProvider(restTemplate, ollamaUrl, ollamaModel);
+        }
+        log.info("RiskService initialized with AI Provider: {}", aiProvider.getName());
     }
 
     public RiskPrediction generatePrediction(User user) {
@@ -151,69 +162,41 @@ public class RiskService {
             prompt.append("  \"explanation\": \"<one sentence max 25 words summarizing mental state>\"\n");
             prompt.append("}");
 
-            List<Map<String, String>> messages = new ArrayList<>();
-            Map<String, String> systemMsg = new HashMap<>();
-            systemMsg.put("role", "system");
-            systemMsg.put("content", "You are a mental wellness analyst. Respond ONLY with valid JSON. No markdown, no extra text.");
-            messages.add(systemMsg);
+            String systemPrompt = "You are a mental wellness analyst. Respond ONLY with valid JSON. No markdown, no extra text.";
 
-            Map<String, String> userMsg = new HashMap<>();
-            userMsg.put("role", "user");
-            userMsg.put("content", prompt.toString());
-            messages.add(userMsg);
+            log.info("Generating comprehensive AI wellness analysis");
 
-            Map<String, Object> request = new HashMap<>();
-            request.put("model", ollamaModel);
-            request.put("messages", messages);
-            request.put("stream", false);
+            String content = aiProvider.generateResponse(systemPrompt, List.of(), prompt.toString());
 
-            Map<String, Object> options = new HashMap<>();
-            options.put("temperature", 0.1);
-            options.put("num_predict", 200);
-            request.put("options", options);
+            if (content != null && content.contains("{")) {
+                int start = content.indexOf("{");
+                int end = content.lastIndexOf("}") + 1;
+                String json = content.substring(start, end);
 
-            System.out.println("=== Generating comprehensive AI wellness analysis ===");
+                int wellnessScore = extractInt(json, "wellness_score", calculateFallbackScore(moods, stress));
+                String burnoutRisk = extractString(json, "burnout_risk", calculateBurnoutRisk(moods, stress));
+                String focusRisk = extractString(json, "focus_drop_risk", "MEDIUM");
+                String emotionalState = extractString(json, "emotional_state", "Stable");
+                String keyConcern = extractString(json, "key_concern", "General wellness monitoring");
+                String explanation = extractString(json, "explanation", "Based on your recent activity patterns.");
 
-            @SuppressWarnings("unchecked")
-            Map<String, Object> response = restTemplate.postForObject(
-                ollamaUrl + "/api/chat", request, Map.class);
+                log.info("AI Analysis complete: score={} burnout={} emotion={}", wellnessScore, burnoutRisk, emotionalState);
 
-            if (response != null && response.containsKey("message")) {
-                @SuppressWarnings("unchecked")
-                Map<String, String> msgResponse = (Map<String, String>) response.get("message");
-                String content = msgResponse.get("content");
+                // Build rich explanation
+                String fullExplanation = explanation + " | Emotional state: " + emotionalState +
+                    (keyConcern.isBlank() ? "" : " | Key concern: " + keyConcern);
 
-                if (content != null && content.contains("{")) {
-                    int start = content.indexOf("{");
-                    int end = content.lastIndexOf("}") + 1;
-                    String json = content.substring(start, end);
-
-                    int wellnessScore = extractInt(json, "wellness_score", calculateFallbackScore(moods, stress));
-                    String burnoutRisk = extractString(json, "burnout_risk", calculateBurnoutRisk(moods, stress));
-                    String focusRisk = extractString(json, "focus_drop_risk", "MEDIUM");
-                    String emotionalState = extractString(json, "emotional_state", "Stable");
-                    String keyConcern = extractString(json, "key_concern", "General wellness monitoring");
-                    String explanation = extractString(json, "explanation", "Based on your recent activity patterns.");
-
-                    System.out.println("=== AI Analysis complete: score=" + wellnessScore +
-                        " burnout=" + burnoutRisk + " emotion=" + emotionalState + " ===");
-
-                    // Build rich explanation
-                    String fullExplanation = explanation + " | Emotional state: " + emotionalState +
-                        (keyConcern.isBlank() ? "" : " | Key concern: " + keyConcern);
-
-                    RiskPrediction prediction = RiskPrediction.builder()
-                        .user(user)
-                        .wellnessScore(wellnessScore)
-                        .burnoutRisk(burnoutRisk)
-                        .focusDropRisk(focusRisk)
-                        .AIExplanation(fullExplanation)
-                        .build();
-                    return riskRepository.save(prediction);
-                }
+                RiskPrediction prediction = RiskPrediction.builder()
+                    .user(user)
+                    .wellnessScore(wellnessScore)
+                    .burnoutRisk(burnoutRisk)
+                    .focusDropRisk(focusRisk)
+                    .AIExplanation(fullExplanation)
+                    .build();
+                return riskRepository.save(prediction);
             }
         } catch (Exception e) {
-            System.err.println("=== Risk Analysis ERROR: " + e.getMessage() + " ===");
+            log.error("Risk Analysis ERROR: {}", e.getMessage(), e);
         }
 
         return buildFallbackPrediction(user, moods, stress);

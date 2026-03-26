@@ -29,7 +29,7 @@ const CustomTooltip = ({active,payload,label}:any) => {
 
 export default function WellnessPage() {
   const [chartData, setChartData] = useState<any[]>([]);
-  const [showBreathing, setShowBreathing] = useState(false);
+  const [showBreathing, setShowBreathing] = useState<"gentle" | "quick" | "relax" | null>(null);
   const [patterns, setPatterns] = useState([
     {label:"Stress Index",   value:"—", pct:0, color:"#2E9E6B"},
     {label:"Mood Score",     value:"—", pct:0, color:"#4A8B8B"},
@@ -52,18 +52,21 @@ export default function WellnessPage() {
       ]);
 
       if (Array.isArray(moodRes) && moodRes.length > 0) {
-        // Build combined chart data
-        const allSameDay = moodRes.slice(0,7).every((m:any) =>
+        // Find if they are all same day
+        const allSameDay = moodRes.slice(0,20).every((m:any) =>
           new Date(m.timestamp).toDateString() === new Date(moodRes[0].timestamp).toDateString()
         );
 
-        const moodChart = moodRes.slice(0,7).reverse().map((m:any) => {
+        const moodChart = moodRes.slice(0,20).reverse().map((m:any) => {
           const d = new Date(m.timestamp);
           const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
           const h = d.getHours() % 12 || 12;
           const mins = d.getMinutes().toString().padStart(2,"0");
           const ampm = d.getHours() >= 12 ? "PM" : "AM";
-          const label = allSameDay ? `${h}:${mins}${ampm}` : days[d.getDay()];
+          
+          // If all logs are from today, just show time. If multi-day, show Day + time
+          const label = allSameDay ? `${h}:${mins} ${ampm}` : `${days[d.getDay()]} ${h}:${mins}${ampm.charAt(0)}`;
+          
           return {
             time: label,
             mood: m.score,
@@ -72,23 +75,26 @@ export default function WellnessPage() {
           };
         });
 
-        // Merge stress
+        // Strictly match stress pairs (created simultaneously by AI or manual log)
         if (Array.isArray(stressRes) && stressRes.length > 0) {
           moodChart.forEach((point:any) => {
-            let matchedStress = [];
-            if (allSameDay) {
-              // Match stress logs strictly within 2 minutes of this mood log for rapid-fire intra-day plotting
-              const moodTime = new Date(point.timestamp).getTime();
-              matchedStress = stressRes.filter((s:any) => Math.abs(new Date(s.timestamp).getTime() - moodTime) < 2 * 60 * 1000);
-            } else {
-              // Match by full day for multi-day plotting
-              const moodDay = new Date(point.timestamp).toLocaleDateString("en-CA");
-              matchedStress = stressRes.filter((s:any) => new Date(s.timestamp).toLocaleDateString("en-CA") === moodDay);
-            }
+            const moodTime = new Date(point.timestamp).getTime();
             
-            if (matchedStress.length > 0) {
-              const avg = matchedStress.reduce((a:number,b:any) => a + Number(b.level), 0) / matchedStress.length;
-              point.stress = Math.round((avg / 10) * 5 * 10) / 10;
+            // Find the absolutely closest single stress log within 60 seconds
+            let closestStress: any = null;
+            let minDiff = Infinity;
+            
+            stressRes.forEach((s:any) => {
+              const diff = Math.abs(new Date(s.timestamp).getTime() - moodTime);
+              if (diff < minDiff && diff < 60 * 1000) { // 60-second strict window
+                minDiff = diff;
+                closestStress = s;
+              }
+            });
+            
+            if (closestStress) {
+              // Normalize stress 1-10 to fit on 1-6 Y axis by multiplying by 0.5
+              point.stress = Math.round(Number(closestStress.level) * 0.5 * 10) / 10;
             }
           });
         }
@@ -161,20 +167,6 @@ export default function WellnessPage() {
           <p className="text-sm text-muted mt-2">Syncing every 30 seconds and after every action.</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-100">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"/>
-            <span className="label-xs text-emerald-700">Live · {syncCount} syncs</span>
-          </div>
-          <button onClick={runAIAnalysis} disabled={syncing}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/20 bg-accent hover:bg-primary/10 transition-all text-primary">
-            <Brain className={cn("w-4 h-4", syncing&&"animate-spin")}/>
-            <span className="label-xs">{syncing?"Analyzing...":"Run AI Analysis"}</span>
-          </button>
-          <button onClick={syncData} disabled={syncing}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-white hover:bg-accent transition-all text-muted hover:text-primary">
-            <RefreshCw className={cn("w-4 h-4", syncing&&"animate-spin")}/>
-            <span className="label-xs">Sync Now</span>
-          </button>
           <Link href="/dashboard/log">
             <button className="btn-primary flex items-center gap-2 px-5 py-3">
               <Plus className="w-4 h-4"/><span>Add Entry</span>
@@ -360,9 +352,9 @@ export default function WellnessPage() {
       <motion.div className="grid grid-cols-1 md:grid-cols-1 md:grid-cols-3 gap-5"
         initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:0.25}}>
         {[
-          {icon:Leaf,     title:"Gentle Breathing", desc:"Follow your breath to find a moment of peace.", cta:"Start Journey", href:"/dashboard/wellness", onClick:()=>setShowBreathing(true)},
+          {icon:Leaf,     title:"Gentle Breathing", desc:"Follow your breath to find a moment of peace.", cta:"Start Journey", href:"/dashboard/wellness", onClick:()=>setShowBreathing("gentle")},
           {icon:TrendingUp,title:"Quiet Thoughts",  desc:"Note small moments of joy and celebrate your inner light.", cta:"Take a Moment", href:"/dashboard/journal"},
-          {icon:Brain,    title:"Finding Your Calm",desc:"You have been doing great. A short rest could help.", cta:"Take a Break", href:"/dashboard/chat", accent:true},
+          {icon:Brain,    title:"Finding Your Calm",desc:"You have been doing great. A short rest could help.", cta:"Take a Break", onClick:()=>setShowBreathing("relax"), accent:true},
         ].map(({icon:Icon,title,desc,cta,href,accent,onClick})=>(
           <div key={title} className={cn("premium-card p-4 md:p-6 flex flex-col",accent&&"border-primary/20 bg-accent/30")}>
             {accent&&<p className="label-xs text-primary mb-3">A Soft Nudge</p>}
@@ -380,7 +372,7 @@ export default function WellnessPage() {
         ))}
       </motion.div>
       <AnimatePresence>
-        {showBreathing && <BreathworkModal onClose={() => setShowBreathing(false)} />}
+        {showBreathing && <BreathworkModal mode={showBreathing} onClose={() => setShowBreathing(null)} />}
       </AnimatePresence>
     </div>
   );

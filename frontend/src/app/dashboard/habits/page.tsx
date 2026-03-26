@@ -91,7 +91,6 @@ export default function HabitsPage() {
     if (!newHabit.name.trim()) return;
     try {
       const payload = { name: newHabit.name, icon: newHabit.iconKey, frequency: newHabit.frequency, targetDays: newHabit.targetDays };
-      console.log("Creating habit:", payload);
       const res = await fetchWithAuth("/habits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

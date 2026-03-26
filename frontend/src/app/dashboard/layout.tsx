@@ -5,8 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { BreathworkModal } from "@/components/wellness/BreathworkModal";
+import { useNotifications } from "@/hooks/useNotifications";
+import { NotificationContext } from "@/context/NotificationContext";
+import { NotificationToastContainer } from "@/components/notifications/NotificationToast";
 import {
-  LayoutDashboard, Activity, BookOpen, MessageCircle,
+  LayoutDashboard, Activity, Brain, BookOpen, MessageCircle,
   ClipboardList, Settings, Plus, TrendingUp, Menu, X, LogOut
 , Flame } from "lucide-react";
 
@@ -25,12 +28,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const { token, user, logout } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showBreathing, setShowBreathing] = useState(false);
+  const [showBreathing, setShowBreathing] = useState<"gentle" | "quick" | "relax" | null>(null);
+  const { toasts, dismissToast, sendTestNotification, addToast } = useNotifications();
   const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
 
   useEffect(() => {
     if (!token) return;
-    fetch("http://localhost:8080/api/v1/profile", {
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+    fetch(`${API_URL}/profile`, {
       headers: { Authorization: `Bearer ${token}` }
     })
       .then(r => r.ok ? r.json() : null)
@@ -50,6 +55,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const handleSignOut = () => { logout(); router.push("/login"); };
 
   return (
+    <NotificationContext.Provider value={{ toasts, dismissToast, sendTestNotification, addToast }}>
     <div className="flex h-screen overflow-hidden bg-background">
 
       {/* Mobile overlay */}
@@ -71,15 +77,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Logo */}
         <div className="flex items-center justify-between px-5 pt-6 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center btn-primary">
-              <Activity className="w-4 h-4 text-white" />
+          <Link href="/dashboard" className="flex items-center gap-3 group cursor-pointer" onClick={() => setSidebarOpen(false)}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center btn-primary transition-transform group-hover:scale-105">
+              <Brain className="w-4 h-4 text-white" />
             </div>
             <div>
-              <div className="text-sm font-bold text-foreground">NeuroGuardian</div>
+              <div className="text-sm font-bold text-foreground transition-colors group-hover:text-primary">NeuroGuardian</div>
               <div className="label-xs">YOUR PERSONAL SPACE</div>
             </div>
-          </div>
+          </Link>
           <button className="md:hidden text-muted" onClick={() => setSidebarOpen(false)}>
             <X className="w-4 h-4" />
           </button>
@@ -87,7 +93,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Quick Support */}
         <div className="px-4 pb-4">
-          <button className="sidebar-item w-full border-border bg-accent hover:bg-accent" onClick={() => { setSidebarOpen(false); setShowBreathing(true); }}>
+          <button className="sidebar-item w-full border-border bg-accent hover:bg-accent" onClick={() => { setSidebarOpen(false); setShowBreathing("quick"); }}>
             <Plus className="w-3.5 h-3.5 flex-shrink-0" />
             QUICK SUPPORT
           </button>
@@ -115,17 +121,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           })}
         </nav>
 
-        {/* Safe & Sound */}
+        {/* Wellness Pulse */}
         <div className="px-4 py-3">
-          <div className="rounded-xl px-4 py-3 bg-accent border border-border flex items-center justify-between">
-            <div>
-              <div className="label-xs">SAFE & SOUND</div>
-              <div className="flex items-center gap-1.5 mt-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-                <span className="text-xs font-semibold text-primary">ALL SET & READY</span>
-              </div>
+          <div className="rounded-xl px-4 py-3 bg-accent border border-border flex items-center gap-3 overflow-hidden relative">
+            <div className="relative w-8 h-8 shrink-0">
+              <span className="absolute inset-0 rounded-full bg-primary/20 animate-ping" style={{animationDuration:"3s"}} />
+              <span className="absolute inset-1 rounded-full bg-primary/30 animate-pulse" style={{animationDuration:"2s"}} />
+              <span className="absolute inset-2 rounded-full bg-primary" />
             </div>
-            <TrendingUp className="w-4 h-4 text-primary opacity-40" />
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-foreground truncate">System Active</div>
+              <div className="text-[10px] text-muted truncate">Monitoring your wellness</div>
+            </div>
           </div>
         </div>
 
@@ -156,7 +163,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded-lg flex items-center justify-center btn-primary">
-              <Activity className="w-3 h-3 text-white" />
+              <Brain className="w-3 h-3 text-white" />
             </div>
             <span className="text-sm font-bold text-foreground">NeuroGuardian</span>
           </div>
@@ -170,9 +177,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </main>
       </div>
       <AnimatePresence>
-        {showBreathing && <BreathworkModal onClose={() => setShowBreathing(false)} />}
+        {showBreathing && <BreathworkModal mode={showBreathing} onClose={() => setShowBreathing(null)} />}
       </AnimatePresence>
+      <NotificationToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
+    </NotificationContext.Provider>
   );
 }
 

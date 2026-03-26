@@ -1,23 +1,55 @@
 "use client";
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Wind } from "lucide-react";
+import { X, Wind, Leaf, RefreshCw } from "lucide-react";
 
 type Phase = "inhale" | "hold" | "exhale" | "rest";
+export type BreathingMode = "gentle" | "quick" | "relax";
 
-const phases: { phase: Phase; duration: number; label: string; color: string }[] = [
-  { phase: "inhale", duration: 4, label: "Breathe In",  color: "#4A8B8B" },
-  { phase: "hold",   duration: 4, label: "Hold",        color: "#6BA8A8" },
-  { phase: "exhale", duration: 6, label: "Breathe Out", color: "#2D6A6A" },
-  { phase: "rest",   duration: 2, label: "Rest",        color: "#9BB0B0" },
-];
+const allModes = {
+  gentle: {
+    title: "Gentle Breathing",
+    description: "4-4-6-2 breathing pattern",
+    cycles: 5,
+    phases: [
+      { phase: "inhale" as Phase, duration: 4, label: "Breathe In",  color: "#4A8B8B" },
+      { phase: "hold" as Phase,   duration: 4, label: "Hold",        color: "#6BA8A8" },
+      { phase: "exhale" as Phase, duration: 6, label: "Breathe Out", color: "#2D6A6A" },
+      { phase: "rest" as Phase,   duration: 2, label: "Rest",        color: "#9BB0B0" },
+    ]
+  },
+  quick: {
+    title: "Quick Box Breathing",
+    description: "4-4-4-4 calming sequence",
+    cycles: 3,
+    phases: [
+      { phase: "inhale" as Phase, duration: 4, label: "Inhale", color: "#4A8B8B" },
+      { phase: "hold" as Phase,   duration: 4, label: "Hold",   color: "#6BA8A8" },
+      { phase: "exhale" as Phase, duration: 4, label: "Exhale", color: "#2D6A6A" },
+      { phase: "rest" as Phase,   duration: 4, label: "Hold",   color: "#9BB0B0" },
+    ]
+  },
+  relax: {
+    title: "Pause & Relax",
+    description: "4-7-8 deep relaxation",
+    cycles: 4,
+    phases: [
+      { phase: "inhale" as Phase, duration: 4, label: "Inhale", color: "#4A8B8B" },
+      { phase: "hold" as Phase,   duration: 7, label: "Hold",   color: "#6BA8A8" },
+      { phase: "exhale" as Phase, duration: 8, label: "Exhale", color: "#2D6A6A" },
+    ]
+  }
+};
 
-export function BreathworkModal({ onClose }: { onClose: () => void }) {
+export function BreathworkModal({ onClose, mode = "gentle" }: { onClose: () => void, mode?: BreathingMode }) {
+  const config = allModes[mode];
+  const phases = config.phases;
+  const totalCycles = config.cycles;
+  
   const [running, setRunning] = useState(false);
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [countdown, setCountdown] = useState(phases[0].duration);
   const [cycles, setCycles] = useState(0);
-  const totalCycles = 5;
 
   const current = phases[phaseIdx];
 
@@ -69,9 +101,9 @@ export function BreathworkModal({ onClose }: { onClose: () => void }) {
 
         <div className="flex items-center justify-center gap-2 mb-2">
           <Wind className="w-5 h-5 text-primary"/>
-          <h3 className="text-lg font-bold text-foreground">Gentle Breathing</h3>
+          <h3 className="text-lg font-bold text-foreground">{config.title}</h3>
         </div>
-        <p className="label-xs mb-8">4-4-6-2 breathing pattern • {totalCycles} cycles</p>
+        <p className="label-xs mb-8">{config.description} • {totalCycles} cycles</p>
 
         {/* Breathing circle */}
         <div className="flex items-center justify-center mb-8">
@@ -113,7 +145,7 @@ export function BreathworkModal({ onClose }: { onClose: () => void }) {
                   </>
                 ) : done ? (
                   <>
-                    <p className="text-3xl">🌿</p>
+                    <Leaf className="w-8 h-8 text-white mx-auto"/>
                     <p className="text-xs font-bold text-white/80 mt-1">Done!</p>
                   </>
                 ) : (
@@ -155,10 +187,10 @@ export function BreathworkModal({ onClose }: { onClose: () => void }) {
 
         {done ? (
           <div className="space-y-3">
-            <p className="text-sm text-foreground font-semibold">Session complete! 🌿</p>
+            <p className="text-sm text-foreground font-semibold flex items-center gap-1.5 justify-center">Session complete! <Leaf className="w-4 h-4 text-primary"/></p>
             <p className="text-xs text-muted">You completed {totalCycles} breathing cycles. How do you feel?</p>
-            <button onClick={start} className="btn-primary w-full py-3 rounded-xl">
-              Go Again ✨
+            <button onClick={start} className="btn-primary w-full py-3 rounded-xl flex items-center justify-center gap-2">
+              <RefreshCw className="w-4 h-4"/> Go Again
             </button>
             <button onClick={onClose} className="w-full py-3 rounded-xl border border-border text-sm font-semibold text-muted hover:bg-accent transition-all">
               I feel better 💙
@@ -170,8 +202,8 @@ export function BreathworkModal({ onClose }: { onClose: () => void }) {
             Pause
           </button>
         ) : (
-          <button onClick={start} className="btn-primary w-full py-3 rounded-xl">
-            {cycles > 0 ? "Resume ✨" : "Start Breathing 🌿"}
+          <button onClick={start} className="btn-primary w-full py-3 rounded-xl flex items-center justify-center gap-2">
+            {cycles > 0 ? <><RefreshCw className="w-4 h-4"/> Resume</> : <><Leaf className="w-4 h-4"/> Start Breathing</>}
           </button>
         )}
       </motion.div>

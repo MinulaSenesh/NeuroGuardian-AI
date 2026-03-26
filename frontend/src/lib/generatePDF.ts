@@ -20,6 +20,30 @@ interface PDFData {
   generatedAt: string;
 }
 
+const getIconBase64 = (): Promise<string> => {
+  return new Promise((resolve) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64" height="64"><rect x="0" y="0" width="32" height="32" rx="8" fill="#4A8B8B"/><g transform="translate(4, 4)" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M19.938 10.5a4 4 0 0 1 .585.396"/><path d="M6 18a4 4 0 0 1-1.967-.516"/><path d="M19.967 17.484A4 4 0 0 1 18 18"/></g></svg>`;
+    const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.crossOrigin = "Anonymous";
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.drawImage(img, 0, 0);
+      resolve(canvas.toDataURL('image/png'));
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      resolve(""); 
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  });
+};
+
 export async function generateWellnessReport(data: PDFData) {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const W = 210;
@@ -53,13 +77,18 @@ export async function generateWellnessReport(data: PDFData) {
   doc.setFillColor(...teal);
   doc.rect(0, 0, W, 45, "F");
 
-  // Logo circle
-  doc.setFillColor(...tealLight);
-  doc.circle(margin + 8, 22, 8, "F");
-  doc.setTextColor(...white);
-  doc.setFontSize(10);
-  doc.setFont("helvetica", "bold");
-  doc.text("NG", margin + 4.5, 25.5);
+  // Logo rendering via SVG-to-Base64 Canvas Pipeline
+  const iconBase64 = await getIconBase64();
+  if (iconBase64) {
+    doc.addImage(iconBase64, "PNG", margin, 14, 16, 16);
+  } else {
+    doc.setFillColor(...tealLight);
+    doc.circle(margin + 8, 22, 8, "F");
+    doc.setTextColor(...white);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.text("NG", margin + 4.5, 25.5);
+  }
 
   // Title
   doc.setFontSize(22);

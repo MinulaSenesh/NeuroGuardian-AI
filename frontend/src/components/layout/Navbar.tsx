@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/Button';
-import { Activity } from 'lucide-react';
+import { Brain } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const Navbar = () => {
@@ -12,7 +12,7 @@ export const Navbar = () => {
       <div className="w-full max-w-6xl h-14 glass-effect rounded-2xl px-6 flex items-center justify-between pointer-events-auto shadow-sm">
         <Link href="/" className="flex items-center gap-3 group">
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center transition-transform group-hover:scale-105">
-            <Activity className="w-4 h-4 text-white" />
+            <Brain className="w-4 h-4 text-white" />
           </div>
           <div className="flex flex-col">
             <span className="text-sm font-bold tracking-tight text-foreground leading-none">NeuroGuardian</span>

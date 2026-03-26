@@ -2,9 +2,9 @@ spring:
   application:
     name: neuroguardian-backend
   datasource:
-    url: jdbc:postgresql://localhost:5432/neuro_guardian
-    username: neuro_user
-    password: neuro_password
+    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:neuro_guardian}
+    username: ${PGUSER:neuro_user}
+    password: ${PGPASSWORD:neuro_password}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -15,6 +15,8 @@ spring:
         format_sql: false
         dialect: org.hibernate.dialect.PostgreSQLDialect
   jpa.open-in-view: false
+  jackson:
+    time-zone: UTC
   data:
     redis:
       host: localhost
@@ -24,7 +26,7 @@ spring:
       request-timeout: 300000
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   tomcat:
     connection-timeout: 300000
 
@@ -35,6 +37,17 @@ jwt:
 ollama:
   url: http://localhost:11434
   model: mistral
+
+ai:
+  provider: groq # Switching to the newly added Groq provider
+
+google:
+  gemini:
+    api-key: AIzaSyDdiwvAB62hlDiTKqc4gB8Auv3mQ1m2tKE
+
+groq:
+  api-key: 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
+  model: llama-3.1-8b-instant
 
 management:
   endpoints:

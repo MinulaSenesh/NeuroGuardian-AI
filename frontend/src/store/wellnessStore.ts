@@ -2,11 +2,26 @@
 
 import { create } from 'zustand';
 
+export interface MoodEntry {
+  id: number;
+  score: number;
+  energy: number;
+  note?: string;
+  timestamp: string;
+}
+
+export interface StressLog {
+  id: number;
+  level: number;
+  triggers?: string;
+  timestamp: string;
+}
+
 interface WellnessState {
-  moodHistory: any[];
-  stressHistory: any[];
-  setMoodHistory: (history: any[]) => void;
-  setStressHistory: (history: any[]) => void;
+  moodHistory: MoodEntry[];
+  stressHistory: StressLog[];
+  setMoodHistory: (history: MoodEntry[]) => void;
+  setStressHistory: (history: StressLog[]) => void;
 }
 
 export const useWellnessStore = create<WellnessState>((set) => ({

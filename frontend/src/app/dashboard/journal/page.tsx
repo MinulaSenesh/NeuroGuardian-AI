@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { fetchWithAuth } from "@/lib/api";
-import { Plus, Search, Filter, BookOpen, Smile, Frown, Meh, X, Loader2, Mic, MicOff } from "lucide-react";
+import { Plus, Search, Filter, BookOpen, Smile, Frown, Meh, X, Loader2, Mic, MicOff, Sparkles, Leaf, TrendingUp, Heart } from "lucide-react";
 
 type Journal = {
   id: number;
@@ -291,13 +291,13 @@ export default function JournalPage() {
           <motion.div className="rounded-2xl p-4 md:p-6 relative overflow-hidden"
             style={{background:"linear-gradient(135deg,#0F2020,#1A3535)"}}
             initial={{opacity:0,x:12}} animate={{opacity:1,x:0}} transition={{delay:0.1}}>
-            <p className="label-xs mb-2" style={{color:"#6BA8A8"}}>Gentle Insight ✨</p>
+            <div className="label-xs mb-2 flex items-center gap-1.5" style={{color:"#6BA8A8"}}><Sparkles className="w-3.5 h-3.5"/> Gentle Insight</div>
             <h5 className="text-sm font-bold text-white mb-2 leading-snug">
               {journals.length === 0
-                ? "Start your journey 🌱"
+                ? <span className="flex items-center gap-2">Start your journey <Leaf className="w-4 h-4 text-green-400"/></span>
                 : journals.length < 5
-                ? "Keep writing! Patterns emerge 📈"
-                : "Your reflections show growth 💙"}
+                ? <span className="flex items-center gap-2">Keep writing! Patterns emerge <TrendingUp className="w-4 h-4 text-blue-400"/></span>
+                : <span className="flex items-center gap-2">Your reflections show growth <Heart className="w-4 h-4 text-red-400"/></span>}
             </h5>
             <p className="text-xs text-slate-400 leading-relaxed">
               {journals.length === 0

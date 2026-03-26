@@ -1,5 +1,6 @@
 package com.neuroguardian.backend.journal;
 
+import com.neuroguardian.backend.ai.chat.ChatSentimentAnalyzer;
 import com.neuroguardian.backend.common.AIClient;
 
 import com.neuroguardian.backend.user.User;
@@ -14,6 +15,7 @@ public class JournalService {
 
     private final JournalRepository journalRepository;
     private final AIClient aiClient;
+    private final ChatSentimentAnalyzer sentimentAnalyzer;
 
     public JournalEntry saveEntry(User user, String content, String moodTag) {
         JournalEntry entry = JournalEntry.builder()
@@ -32,6 +34,9 @@ public class JournalService {
             // Log and fallback
             entry.setSentimentLabel("neutral");
         }
+
+        // Extract mood/energy/stress from journal content and update wellness charts
+        sentimentAnalyzer.analyzeAndSave(user, content);
         
         return journalRepository.save(entry);
     }

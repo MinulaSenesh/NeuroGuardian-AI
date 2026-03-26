@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { Send, Shield, Zap, Lock, Target, User, RefreshCw, Trash2 } from "lucide-react";
+import { Send, Shield, Zap, Lock, Target, User, RefreshCw, Trash2, Mic, Sparkles } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api";
 
 type Message = {id:number;from:"ai"|"user";text:string;ts:string;failed?:boolean};
@@ -108,6 +108,7 @@ export default function CompanionPage() {
       }
     } catch(e:any) {
       if (e.name === "AbortError") return;
+      console.error("Chat send error:", e.message || e);
       setIsTyping(false);
       setRetryMsg(text);
       setMessages(p=>[...p,{
@@ -136,22 +137,19 @@ export default function CompanionPage() {
   };
 
   return (
-    <div className="flex gap-4 md:gap-4 md:p-6 max-w-[1400px]" style={{height:"calc(100vh - 8rem)"}}>
+    <div className="flex gap-4 p-3 md:p-6 max-w-[1400px] w-full" style={{height:"calc(100vh - 4rem)"}}>
       <div className="flex-1 flex flex-col premium-card overflow-hidden">
 
         {/* Header */}
         <div className="flex items-center justify-between px-4 md:px-8 py-5 border-b border-border">
           <div>
             <p className="label-xs mb-1">Your Safe Space</p>
-            <div className="flex items-center gap-3">
-              <h2 className="text-lg font-bold text-foreground">Kind Thoughts</h2>
-              <span className="badge-positive flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"/>Connected
-              </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base md:text-lg font-bold text-foreground">Kind Thoughts</h2>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 bg-background rounded-xl px-3 py-2 border border-border">
+            <div className="hidden sm:flex items-center gap-2 bg-background rounded-xl px-3 py-2 border border-border">
               <Zap className="w-3.5 h-3.5 text-primary"/>
               <span className="label-xs text-muted">Adaptive AI</span>
             </div>
@@ -159,7 +157,7 @@ export default function CompanionPage() {
               className="flex items-center gap-1.5 bg-background rounded-xl px-3 py-2 border border-border hover:border-primary/30 transition-all"
               title="Start a fresh conversation">
               <Trash2 className="w-3.5 h-3.5 text-muted"/>
-              <span className="label-xs text-muted">New Chat</span>
+              <span className="label-xs text-muted hidden sm:inline">New Chat</span>
             </button>
           </div>
         </div>
@@ -238,14 +236,14 @@ export default function CompanionPage() {
                 :<Send className="w-4 h-4"/>}
             </button>
           </div>
-          <p className="text-center label-xs mt-2">
-            {isTyping?"AI is thinking 🤔":"AI is listening 👂"}
-          </p>
+          <div className="text-center label-xs mt-2 flex items-center justify-center gap-1.5">
+            {isTyping ? <><Sparkles className="w-3.5 h-3.5 text-primary"/> AI is thinking</> : <><Mic className="w-3.5 h-3.5 text-muted"/> AI is listening</>}
+          </div>
         </div>
       </div>
 
-      {/* Right Panel */}
-      <div className="w-72 space-y-4 shrink-0">
+      {/* Right Panel - hidden on mobile */}
+      <div className="hidden lg:block w-72 space-y-4 shrink-0">
         <motion.div className="premium-card p-4 md:p-6"
           initial={{opacity:0,x:12}} animate={{opacity:1,x:0}} transition={{delay:0.1}}>
           <div className="flex items-center gap-2 mb-4">

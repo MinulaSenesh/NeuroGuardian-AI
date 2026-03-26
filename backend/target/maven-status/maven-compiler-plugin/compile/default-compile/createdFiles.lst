@@ -1,11 +1,13 @@
 com\neuroguardian\backend\ai\chat\CrisisDetectionService.class
 com\neuroguardian\backend\wellness\WellnessService.class
+com\neuroguardian\backend\ai\chat\GeminiProvider.class
 com\neuroguardian\backend\common\AuditLog.class
 com\neuroguardian\backend\common\DemoDataSeeder.class
 com\neuroguardian\backend\wellness\FocusRepository.class
 com\neuroguardian\backend\auth\JwtAuthenticationFilter.class
 com\neuroguardian\backend\auth\RegisterRequest.class
 com\neuroguardian\backend\user\UserProfile$UserProfileBuilder.class
+com\neuroguardian\backend\ai\chat\GroqProvider.class
 com\neuroguardian\backend\common\AuditLogRepository.class
 com\neuroguardian\backend\auth\AuthenticationResponse.class
 com\neuroguardian\backend\config\ApplicationConfig.class
@@ -34,6 +36,7 @@ com\neuroguardian\backend\wellness\WeeklyReflectionRepository.class
 com\neuroguardian\backend\habits\HabitLog.class
 com\neuroguardian\backend\auth\RegisterRequest$RegisterRequestBuilder.class
 com\neuroguardian\backend\wellness\RiskRepository.class
+com\neuroguardian\backend\ai\chat\AiProvider.class
 com\neuroguardian\backend\auth\AuthenticationService.class
 com\neuroguardian\backend\ai\chat\ChatMessage$ChatMessageBuilder.class
 com\neuroguardian\backend\auth\AuthenticationRequest$AuthenticationRequestBuilder.class
@@ -80,6 +83,7 @@ com\neuroguardian\backend\wellness\MoodEntry.class
 com\neuroguardian\backend\wellness\WellnessController.class
 com\neuroguardian\backend\auth\JwtService.class
 com\neuroguardian\backend\wellness\StressLog$StressLogBuilder.class
+com\neuroguardian\backend\ai\chat\OllamaProvider.class
 com\neuroguardian\backend\ai\chat\ChatMessage.class
 com\neuroguardian\backend\habits\HabitLogRepository.class
 com\neuroguardian\backend\wellness\RiskPrediction$RiskPredictionBuilder.class
