@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { fetchWithAuth } from "@/lib/api";
+import { parseUTC } from "@/lib/utils";
 import { Plus, Search, Filter, BookOpen, Smile, Frown, Meh, X, Loader2, Mic, MicOff, Sparkles, Leaf, TrendingUp, Heart } from "lucide-react";
 
 type Journal = {
@@ -205,7 +206,7 @@ export default function JournalPage() {
                       </div>
 
                       <div className="text-right shrink-0">
-                        <p className="label-xs">{new Date(j.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</p>
+                        <p className="label-xs">{parseUTC(j.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</p>
                       </div>
                     </div>
                   </motion.div>
@@ -235,7 +236,7 @@ export default function JournalPage() {
                 </span>
               </div>
               <p className="text-xs text-muted mb-3">
-                {new Date(selected.timestamp).toLocaleDateString("default",{
+                {parseUTC(selected.timestamp).toLocaleDateString("default",{
                   weekday:"long", year:"numeric", month:"long", day:"numeric"
                 })}
               </p>
@@ -263,7 +264,7 @@ export default function JournalPage() {
                   <span className="label-xs">This Week</span>
                   <span className="text-sm font-bold text-foreground">
                     {journals.filter(j => {
-                      const d = new Date(j.timestamp);
+                      const d = parseUTC(j.timestamp);
                       const now = new Date();
                       const diff = (now.getTime() - d.getTime()) / (1000*60*60*24);
                       return diff <= 7;

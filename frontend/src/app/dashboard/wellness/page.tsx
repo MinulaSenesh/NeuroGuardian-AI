@@ -3,7 +3,7 @@ import { AnimatePresence } from "framer-motion";
 import { BreathworkModal } from "@/components/wellness/BreathworkModal";
 import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { cn, parseUTC } from "@/lib/utils";
 import {
   ResponsiveContainer, ComposedChart, Line, XAxis, YAxis,
   CartesianGrid, Tooltip, Legend, Area
@@ -54,11 +54,11 @@ export default function WellnessPage() {
       if (Array.isArray(moodRes) && moodRes.length > 0) {
         // Find if they are all same day
         const allSameDay = moodRes.slice(0,20).every((m:any) =>
-          new Date(m.timestamp).toDateString() === new Date(moodRes[0].timestamp).toDateString()
+          parseUTC(m.timestamp).toDateString() === parseUTC(moodRes[0].timestamp).toDateString()
         );
 
         const moodChart = moodRes.slice(0,20).reverse().map((m:any) => {
-          const d = new Date(m.timestamp);
+          const d = parseUTC(m.timestamp);
           const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
           const h = d.getHours() % 12 || 12;
           const mins = d.getMinutes().toString().padStart(2,"0");
@@ -78,14 +78,14 @@ export default function WellnessPage() {
         // Strictly match stress pairs (created simultaneously by AI or manual log)
         if (Array.isArray(stressRes) && stressRes.length > 0) {
           moodChart.forEach((point:any) => {
-            const moodTime = new Date(point.timestamp).getTime();
+            const moodTime = parseUTC(point.timestamp).getTime();
             
             // Find the absolutely closest single stress log within 60 seconds
             let closestStress: any = null;
             let minDiff = Infinity;
             
             stressRes.forEach((s:any) => {
-              const diff = Math.abs(new Date(s.timestamp).getTime() - moodTime);
+              const diff = Math.abs(parseUTC(s.timestamp).getTime() - moodTime);
               if (diff < minDiff && diff < 60 * 1000) { // 60-second strict window
                 minDiff = diff;
                 closestStress = s;

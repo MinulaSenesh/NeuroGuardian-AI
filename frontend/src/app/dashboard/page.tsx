@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { cn, parseUTC } from "@/lib/utils";
 import { CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, XAxis, YAxis } from "recharts";
 import { Award, Zap, Brain, Sparkles, ArrowRight, Wind, Calendar, Activity, CheckCircle2, Circle, ChevronRight, Heart, Leaf } from "lucide-react";
 import Link from "next/link";
@@ -73,7 +73,7 @@ export default function DashboardOverview() {
       if (Array.isArray(moods) && moods.length > 0) {
         setTotalMoods(moods.length);
         const chartData = moods.slice(0,20).reverse().map((m:any) => {
-          const d = new Date(m.timestamp);
+          const d = parseUTC(m.timestamp);
           const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
           const hours = d.getHours();
           const mins = d.getMinutes().toString().padStart(2,"0");
@@ -81,7 +81,7 @@ export default function DashboardOverview() {
           const h = hours % 12 || 12;
           // If entries span multiple days show day name, else show time
           const allSameDay = moods.slice(0,20).every((m2:any) =>
-            new Date(m2.timestamp).toDateString() === d.toDateString()
+            parseUTC(m2.timestamp).toDateString() === d.toDateString()
           );
           const label = allSameDay ? `${h}:${mins}${ampm}` : days[d.getDay()];
           return { day: label, score: m.score, energy: m.energy };

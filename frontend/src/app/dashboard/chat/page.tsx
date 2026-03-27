@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { cn, parseUTC } from "@/lib/utils";
 import { Send, Shield, Zap, Lock, Target, User, RefreshCw, Trash2, Mic, Sparkles } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api";
 
@@ -60,7 +60,7 @@ export default function CompanionPage() {
             from: m.ai ? "ai" : "user",
             text: m.content,
             ts: m.timestamp
-              ? new Date(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})
+              ? parseUTC(m.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})
               : ""
           }));
           setMessages(loaded);
