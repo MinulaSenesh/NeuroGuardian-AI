@@ -2,9 +2,9 @@ spring:
   application:
     name: neuroguardian-backend
   datasource:
-    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:neuro_guardian}
-    username: ${PGUSER:neuro_user}
-    password: ${PGPASSWORD:neuro_password}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:neuro_guardian}}
+    username: ${SPRING_DATASOURCE_USERNAME:${PGUSER:neuro_user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${PGPASSWORD:neuro_password}}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
