@@ -43,6 +43,132 @@ function MetricCard({icon:Icon,label,value,badge,badgeColor,barWidth,delay=0}:{
   );
 }
 
+/* ─── Shimmer Skeleton Components ─── */
+function SkeletonPulse({className}:{className?:string}) {
+  return <div className={cn("animate-pulse rounded-lg bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 bg-[length:200%_100%]", className)} 
+    style={{animation:"shimmer 1.5s ease-in-out infinite"}} />;
+}
+
+function MetricSkeleton({delay=0}:{delay?:number}) {
+  return (
+    <motion.div className="metric-card" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} transition={{duration:0.4,delay}}>
+      <div className="flex items-start justify-between mb-8">
+        <SkeletonPulse className="w-11 h-11 rounded-xl" />
+        <SkeletonPulse className="w-16 h-5 rounded-full" />
+      </div>
+      <SkeletonPulse className="w-24 h-3 mb-3" />
+      <SkeletonPulse className="w-32 h-7 mb-5" />
+      <SkeletonPulse className="w-full h-1.5 rounded-full" />
+    </motion.div>
+  );
+}
+
+function ChartSkeleton() {
+  return (
+    <motion.div className="premium-card p-4 md:p-8" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:0.2}}>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <SkeletonPulse className="w-36 h-4 mb-2" />
+          <SkeletonPulse className="w-52 h-3" />
+        </div>
+        <SkeletonPulse className="w-20 h-3" />
+      </div>
+      <div className="h-56 w-full flex items-end gap-2 px-4">
+        {[40,65,50,80,55,70,45,60,75,50,85,65].map((h,i)=>(
+          <motion.div key={i} className="flex-1 rounded-t-md bg-gradient-to-t from-gray-100 to-gray-50"
+            initial={{height:0}} animate={{height:`${h}%`}}
+            transition={{duration:0.6,delay:0.3+i*0.05,ease:"easeOut"}}
+            style={{opacity:0.6}} />
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+function SidebarSkeleton() {
+  return (
+    <motion.div className="premium-card p-4 md:p-8" initial={{opacity:0,x:16}} animate={{opacity:1,x:0}} transition={{delay:0.25}}>
+      <div className="flex items-center justify-between mb-6">
+        <SkeletonPulse className="w-20 h-4" />
+        <SkeletonPulse className="w-16 h-5 rounded-full" />
+      </div>
+      <SkeletonPulse className="w-full h-1.5 rounded-full mb-6" />
+      <div className="space-y-4">
+        {[1,2,3].map(i=>(
+          <div key={i} className="flex items-center gap-3">
+            <SkeletonPulse className="w-5 h-5 rounded-full" />
+            <SkeletonPulse className="flex-1 h-3" />
+          </div>
+        ))}
+      </div>
+      <SkeletonPulse className="w-full h-11 rounded-xl mt-6" />
+    </motion.div>
+  );
+}
+
+function DashboardSkeleton() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  return (
+    <div className="space-y-8 max-w-[1400px]">
+      <motion.div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 md:gap-4 md:p-6"
+        initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}>
+        <div>
+          <p className="section-tag mb-2 flex items-center gap-2">
+            <motion.span animate={{opacity:[0.4,1,0.4]}} transition={{duration:1.5,repeat:Infinity}}>
+              Connecting to your space...
+            </motion.span>
+          </p>
+          <h2 className="text-4xl font-bold text-foreground leading-tight mb-3">
+            {greeting}. <SkeletonPulse className="inline-block w-28 h-8 align-middle" />
+          </h2>
+          <SkeletonPulse className="w-72 h-4 mt-2" />
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <SkeletonPulse className="w-36 h-11 rounded-xl" />
+          <SkeletonPulse className="w-36 h-11 rounded-xl" />
+        </div>
+      </motion.div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <MetricSkeleton delay={0.05}/>
+        <MetricSkeleton delay={0.10}/>
+        <MetricSkeleton delay={0.15}/>
+        <MetricSkeleton delay={0.20}/>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-4 md:p-6">
+        <div className="xl:col-span-2 space-y-5">
+          <ChartSkeleton/>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {[1,2].map(i=>(
+              <motion.div key={i} className="premium-card p-4 md:p-6 flex items-center gap-5 border-dashed border-2"
+                initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} transition={{delay:0.3+i*0.05}}>
+                <SkeletonPulse className="w-12 h-12 rounded-xl shrink-0" />
+                <div className="flex-1">
+                  <SkeletonPulse className="w-28 h-3.5 mb-2" />
+                  <SkeletonPulse className="w-20 h-2.5" />
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-5">
+          <SidebarSkeleton/>
+          <motion.div className="rounded-2xl p-4 md:p-8" style={{background:"linear-gradient(135deg,#0F2020 0%,#1A3535 100%)"}}
+            initial={{opacity:0,x:16}} animate={{opacity:1,x:0}} transition={{delay:0.35}}>
+            <SkeletonPulse className="w-28 h-3 mb-3 !bg-white/10" />
+            <SkeletonPulse className="w-44 h-5 mb-3 !bg-white/10" />
+            <SkeletonPulse className="w-full h-3 mb-2 !bg-white/10" />
+            <SkeletonPulse className="w-3/4 h-3 mb-6 !bg-white/10" />
+            <SkeletonPulse className="w-28 h-3 !bg-white/10" />
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardOverview() {
   const { user } = useAuthStore();
   const [mounted, setMounted] = useState(false);
@@ -50,7 +176,7 @@ export default function DashboardOverview() {
   const [moodHistory, setMoodHistory] = useState<any[]>([]);
   const [totalMoods, setTotalMoods] = useState(0);
   const [analytics, setAnalytics] = useState<any>(null);
-  const [userName, setUserName] = useState("there");
+  const [userName, setUserName] = useState("");
   const [loading, setLoading] = useState(true);
   const [showBreathing, setShowBreathing] = useState<"gentle" | "quick" | "relax" | null>(null);
 
@@ -97,6 +223,7 @@ export default function DashboardOverview() {
   }, [mounted]);
 
   if (!mounted) return null;
+  if (loading) return <DashboardSkeleton />;
 
   // Only show meaningful data when enough entries exist
   const hasEnoughData = totalMoods >= 3;
@@ -120,6 +247,7 @@ export default function DashboardOverview() {
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const displayName = userName || "there";
   const completedHabits = habits.filter(h => h.doneToday).length;
   const totalHabits = habits.length;
   const pct = totalHabits > 0 ? Math.round((completedHabits / totalHabits) * 100) : 0;
@@ -141,10 +269,10 @@ export default function DashboardOverview() {
         initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}>
         <div>
           <p className="section-tag mb-2">
-            {loading ? "Loading your data..." : `How you are feeling: ${burnoutRisk === "LOW" ? "Steady" : burnoutRisk === "MEDIUM" ? "Watch Out" : "Steady"}`}
+            {`How you are feeling: ${burnoutRisk === "LOW" ? "Steady" : burnoutRisk === "MEDIUM" ? "Watch Out" : "Steady"}`}
           </p>
           <h2 className="text-4xl font-bold text-foreground leading-tight mb-3">
-            {greeting}, {userName}. 
+            {greeting}, {displayName}. 
           </h2>
           <p className="text-sm text-muted leading-relaxed max-w-lg">
             {totalMoods > 0
@@ -167,32 +295,33 @@ export default function DashboardOverview() {
       </motion.div>
 
       {/* Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <MetricCard icon={Activity} label="Well-being Index"
-          value={loading ? "..." : wellbeingScore ? `${wellbeingScore} / 5.0` : "Need more data"}
+          value={wellbeingScore ? `${wellbeingScore} / 5.0` : "Need more data"}
           badge={hasEnoughData ? "Live" : "Building"}
           badgeColor={hasEnoughData ? "green" : "teal"}
           barWidth={wellbeingScore ? `${Math.min((Number(wellbeingScore)/5)*100,100)}%` : "0%"}
           delay={0.05}/>
         <MetricCard icon={Zap} label="Burnout Risk"
-          value={loading ? "..." : burnoutRisk ? burnoutRisk : "Insufficient data"}
+          value={burnoutRisk ? burnoutRisk : "Insufficient data"}
           badge={!hasEnoughData ? "Need 3+ logs" : burnoutRisk === "LOW" ? "Good" : "Watch"}
           badgeColor={!hasEnoughData ? "teal" : burnoutRisk === "LOW" ? "green" : "red"}
           barWidth={!hasEnoughData ? "5%" : burnoutRisk === "LOW" ? "20%" : burnoutRisk === "MEDIUM" ? "55%" : "85%"}
           delay={0.10}/>
         <MetricCard icon={Brain} label="Focus Capacity"
-          value={loading ? "..." : !hasEnoughData ? "Insufficient data" : analytics?.focusDropRisk === "LOW" ? "Strong" : analytics?.focusDropRisk === "HIGH" ? "Needs attention" : "Moderate"}
+          value={!hasEnoughData ? "Insufficient data" : analytics?.focusDropRisk === "LOW" ? "Strong" : analytics?.focusDropRisk === "HIGH" ? "Needs attention" : "Moderate"}
           badge={!hasEnoughData ? "Need 3+ logs" : "AI"}
           badgeColor={!hasEnoughData ? "teal" : "green"}
           barWidth={!hasEnoughData ? "5%" : analytics?.focusDropRisk === "LOW" ? "85%" : analytics?.focusDropRisk === "HIGH" ? "25%" : "55%"}
           delay={0.15}/>
         <MetricCard icon={Award} label="Mood Entries"
-          value={loading ? "..." : `${totalMoods} logged`}
+          value={`${totalMoods} logged`}
           badge={totalMoods >= 3 ? "Tracking" : `${totalMoods}/3 to start`}
           badgeColor={totalMoods >= 3 ? "green" : "teal"}
           barWidth={`${Math.min(totalMoods*33,100)}%`}
           delay={0.20}/>
       </div>
+
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-4 md:p-6">
