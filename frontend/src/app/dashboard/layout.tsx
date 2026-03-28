@@ -76,7 +76,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       `}>
 
         {/* Logo */}
-        <div className="flex items-center justify-between px-5 pt-6 pb-4">
+        <div className="flex items-center justify-between px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top), 1.5rem)' }}>
           <Link href="/dashboard" className="flex items-center gap-3 group cursor-pointer" onClick={() => setSidebarOpen(false)}>
             <div className="w-9 h-9 rounded-xl flex items-center justify-center btn-primary transition-transform group-hover:scale-105">
               <Brain className="w-4 h-4 text-white" />
@@ -157,7 +157,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
 
         {/* Mobile topbar */}
-        <header className="md:hidden flex items-center justify-between px-4 py-3 bg-card border-b border-border flex-shrink-0">
+        <header className="md:hidden flex items-center justify-between px-4 pb-3 bg-card border-b border-border flex-shrink-0" style={{ paddingTop: 'max(env(safe-area-inset-top), 0.75rem)' }}>
           <button onClick={() => setSidebarOpen(true)}>
             <Menu className="w-5 h-5 text-foreground" />
           </button>
