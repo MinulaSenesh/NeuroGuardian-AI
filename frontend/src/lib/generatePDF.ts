@@ -1,4 +1,7 @@
 import jsPDF from "jspdf";
+import { Capacitor } from "@capacitor/core";
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 
 interface PDFData {
   name: string;
@@ -387,7 +390,31 @@ export async function generateWellnessReport(data: PDFData) {
 
   // ── SAVE ────────────────────────────────────────────────
   const fileName = `NeuroGuardian_Report_${data.name.replace(" ","_")}_${new Date().toISOString().split("T")[0]}.pdf`;
-  doc.save(fileName);
+  
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const pdfBase64 = doc.output("datauristring") as string;
+      const base64Data = pdfBase64.split(",")[1];
+      
+      const file = await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: Directory.Cache,
+      });
+      
+      await Share.share({
+        title: "NeuroGuardian Wellness Report",
+        text: "Here is your latest wellness report from NeuroGuardian AI.",
+        url: file.uri,
+        dialogTitle: "Save or Share Report",
+      });
+    } catch (e) {
+      console.error("Failed to share PDF natively:", e);
+      alert("Error generating native PDF report.");
+    }
+  } else {
+    doc.save(fileName);
+  }
 }
 
 // ── UTILITY FUNCTIONS ───────────────────────────────────────
