@@ -5,7 +5,7 @@ import { fetchWithAuth } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown, Sun, Moon, Laptop } from "lucide-react";
+import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown, Sun, Moon, Laptop, Clock, HeartPulse, Zap, FileText } from "lucide-react";
 import { useTheme } from "next-themes";
 import { generateWellnessReport } from "@/lib/generatePDF";
 import { useNotificationContext } from "@/context/NotificationContext";
@@ -270,28 +270,34 @@ export default function SettingsPage() {
 
           {tab === "alerts" && (
             <div className="premium-card p-4 md:p-8">
-              <div className="flex items-center justify-between mb-6">
-                <h4 className="text-sm font-bold text-foreground">Notification Preferences</h4>
-                <div className="flex gap-2">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
-                    ✓ WebSocket
-                  </span>
-                  <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", pushEnabled ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700")}>
-                    {pushEnabled ? "✓ Push Support" : "Push Disabled"}
-                  </span>
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h4 className="text-sm font-bold text-foreground">Your Alert Settings</h4>
+                  <p className="label-xs mt-1">Configure how and when NeuroGuardian reaches out to you.</p>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-5 rounded-xl bg-primary/5 border border-primary/20">
-                  <div>
-                    <p className="text-sm font-bold text-primary">Enterprise Push Notifications</p>
-                    <p className="label-xs mt-0.5">OS-level alerts for crisis, burnout, and daily check-ins</p>
+                {/* Master Device Push Toggle */}
+                <div className="flex items-center justify-between p-5 rounded-2xl bg-primary/5 border border-primary/20 shadow-sm">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                      <Bell className="w-5 h-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-primary">Device Smart Alerts</p>
+                      <p className="label-xs mt-0.5 max-w-[280px]">Get vital wellness tips and real-time reminders directly on your device.</p>
+                    </div>
                   </div>
                   <button onClick={async () => {
                       if (!pushEnabled) {
                         await initializeFirebase();
-                        setPushEnabled(Notification.permission === "granted");
+                        if (typeof window !== "undefined" && "Notification" in window) {
+                          setPushEnabled(Notification.permission === "granted");
+                        } else {
+                          // On native, initializeFirebase handles the check
+                          setPushEnabled(true); 
+                        }
                       }
                     }}
                     disabled={pushEnabled}
@@ -300,27 +306,34 @@ export default function SettingsPage() {
                   </button>
                 </div>
 
+                <div className="h-px bg-border my-2 mx-2" />
+
                 {[
-                  {label:"Daily Check-in Reminder", sub:"Remind me to log my mood every 2 hours", state: notifDaily, setter: setNotifDaily},
-                  {label:"Wellness Nudges",          sub:"Brief tips and breathing reminders every 90 min", state: notifNudges, setter: setNotifNudges},
-                  {label:"Burnout Alerts",           sub:"Alert when burnout risk is high (checks every 3h)", state: notifBurnout, setter: setNotifBurnout},
-                  {label:"Weekly Summary",           sub:"Wellness report reminder on Sundays", state: notifWeekly, setter: setNotifWeekly},
+                  {label:"Daily Check-in",   sub:"A gentle nudge to log your mood every 2 hours", state: notifDaily, setter: setNotifDaily, icon: Clock},
+                  {label:"Wellness Nudges", sub:"Mindfulness tips and breathing reminders", state: notifNudges, setter: setNotifNudges, icon: HeartPulse},
+                  {label:"Smart AI Alerts",   sub:"Instant notification if burnout risk is detected", state: notifBurnout, setter: setNotifBurnout, icon: Zap},
+                  {label:"Weekly Insights", sub:"A summary of your progress every Sunday", state: notifWeekly, setter: setNotifWeekly, icon: FileText},
                 ].map(item=>(
-                  <div key={item.label} className="flex items-center justify-between p-5 rounded-xl bg-background border border-border hover:border-primary/20 transition-all">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{item.label}</p>
-                      <p className="label-xs mt-0.5">{item.sub}</p>
+                  <div key={item.label} className="flex items-center justify-between p-5 rounded-2xl bg-background border border-border/60 hover:border-primary/30 hover:bg-accent/30 transition-all group">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center shrink-0 border border-border group-hover:border-primary/20 transition-colors">
+                        <item.icon className="w-4 h-4 text-muted group-hover:text-primary transition-colors" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">{item.label}</p>
+                        <p className="label-xs mt-0.5">{item.sub}</p>
+                      </div>
                     </div>
                     <button onClick={() => {
                         const newState = !item.state;
                         item.setter(newState);
                         if (newState) {
-                          notifCtx.addToast(`✓ ${item.label} Enabled`, "You'll now receive this notification from NeuroGuardian.", "test");
+                          notifCtx.addToast(`✓ ${item.label} Enabled`, "Settings updated successfully.", "test");
                         }
                         const prefs = {
                           notifDailyCheckIn: item.label.includes("Daily") ? newState : notifDaily,
-                          notifWellnessNudges: item.label.includes("Nudges") ? newState : notifNudges,
-                          notifBurnoutAlerts: item.label.includes("Burnout") ? newState : notifBurnout,
+                          notifWellnessNudges: item.label.includes("Wellness") ? newState : notifNudges,
+                          notifBurnoutAlerts: item.label.includes("Smart") ? newState : notifBurnout,
                           notifWeeklySummary: item.label.includes("Weekly") ? newState : notifWeekly,
                         };
                         fetchWithAuth("/profile", {
@@ -336,8 +349,8 @@ export default function SettingsPage() {
               </div>
 
               <button onClick={saveProfile} disabled={saving}
-                className="btn-primary w-full py-4 rounded-xl mt-6 flex items-center justify-center gap-2">
-                {saved?<><CheckCircle2 className="w-4 h-4"/>Saved!</>:<><Save className="w-4 h-4"/>Save Preferences</>}
+                className="btn-primary w-full py-4 rounded-xl mt-8 flex items-center justify-center gap-2 shadow-lg shadow-primary/20">
+                {saved ? <><CheckCircle2 className="w-4 h-4"/> Changes Saved!</> : <><Save className="w-4 h-4"/> Update My Settings</>}
               </button>
             </div>
           )}

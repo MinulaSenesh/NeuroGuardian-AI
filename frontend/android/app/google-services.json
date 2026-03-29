@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "180809530987",
+    "project_id": "neuroguardian-ai",
+    "storage_bucket": "neuroguardian-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:180809530987:android:5310f168e469154fee7b2e",
+        "android_client_info": {
+          "package_name": "com.minulasenesh.neuroguardian"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzvA5pYqFdy8NDLJRP0ag7ePD0zuX9iiw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
