@@ -13,4 +13,8 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, Long> 
     @Modifying
     @Transactional
     void deleteAllByUserId(Long userId);
+
+    @Modifying
+    @Transactional
+    void deleteByToken(String token);
 }

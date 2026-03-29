@@ -11,4 +11,8 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Modifying
     @Transactional
     void deleteAllByUserId(Long userId);
+
+    java.util.List<UserProfile> findAllByNotifDailyCheckInTrue();
+    java.util.List<UserProfile> findAllByNotifWellnessNudgesTrue();
+    java.util.List<UserProfile> findAllByNotifWeeklySummaryTrue();
 }

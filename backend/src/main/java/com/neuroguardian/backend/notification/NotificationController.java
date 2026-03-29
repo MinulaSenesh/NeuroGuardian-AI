@@ -50,4 +50,16 @@ public class NotificationController {
             );
         return ResponseEntity.ok().build();
     }
+
+    @DeleteMapping("/device-token")
+    public ResponseEntity<Void> unregisterDeviceToken(@RequestParam String token) {
+        deviceTokenRepository.deleteByToken(token);
+        return ResponseEntity.ok().build();
+    }
+
+    @DeleteMapping("/device-token/all")
+    public ResponseEntity<Void> unregisterAllDeviceTokens(@AuthenticationPrincipal User user) {
+        deviceTokenRepository.deleteAllByUserId(user.getId());
+        return ResponseEntity.ok().build();
+    }
 }
