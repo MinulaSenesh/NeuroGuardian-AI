@@ -29,6 +29,14 @@ public class UserController {
         return ResponseEntity.ok(toDto(updated, user));
     }
 
+    @DeleteMapping("/reset")
+    public ResponseEntity<Map<String, String>> resetAccount(@AuthenticationPrincipal User user) {
+        userService.resetUserData(user.getId());
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "User data has been successfully reset.");
+        return ResponseEntity.ok(response);
+    }
+
     private Map<String, Object> toDto(UserProfile p, User user) {
         Map<String, Object> dto = new HashMap<>();
         dto.put("id", p.getId());

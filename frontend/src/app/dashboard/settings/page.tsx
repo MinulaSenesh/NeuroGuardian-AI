@@ -153,11 +153,11 @@ export default function SettingsPage() {
         logout();
         router.push("/login?message=Account Reset Successful");
       } else {
-        const data = await res.json();
-        setResetError(data.message || "Reset failed. Please try again.");
+        const data = await res.json().catch(() => ({}));
+        setResetError(data.message || `Error ${res.status}: Account reset could not be completed.`);
       }
-    } catch (e) {
-      setResetError("Network error. Please try again.");
+    } catch (e: any) {
+      setResetError(`System error: ${e.message || "Connection lost. Please check your network."}`);
     } finally {
       setResetting(false);
     }
