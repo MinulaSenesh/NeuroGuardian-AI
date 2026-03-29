@@ -11,6 +11,9 @@ import {
 import { TrendingUp, Plus, RefreshCw, Brain, Leaf } from "lucide-react";
 import Link from "next/link";
 import { fetchWithAuth } from "@/lib/api";
+import { useAuthStore } from "@/store/authStore";
+import { useWellnessWebSocket } from "@/hooks/useWellnessWebSocket";
+import { cacheSet, cacheGet } from "@/lib/offlineCache";
 
 const CustomTooltip = ({active,payload,label}:any) => {
   if(active&&payload?.length) return (
@@ -28,6 +31,7 @@ const CustomTooltip = ({active,payload,label}:any) => {
 };
 
 export default function WellnessPage() {
+  const { user } = useAuthStore();
   const [chartData, setChartData] = useState<any[]>([]);
   const [showBreathing, setShowBreathing] = useState<"gentle" | "quick" | "relax" | null>(null);
   const [patterns, setPatterns] = useState([
@@ -147,6 +151,25 @@ export default function WellnessPage() {
     window.addEventListener("neuro-sync", handler);
     return () => window.removeEventListener("neuro-sync", handler);
   }, [syncData]);
+
+  // Real-time WebSocket: instantly update when AI finishes
+  useWellnessWebSocket(user?.id, (data: any) => {
+    setAnalytics(data);
+    cacheSet("wellness_analytics", data);
+    // Update patterns from the pushed data
+    const wellnessScore = data.wellnessScore || 70;
+    const burnout = data.burnoutRisk || "LOW";
+    const stressPct = burnout === "HIGH" ? 85 : burnout === "MEDIUM" ? 50 : 18;
+    const stressLabel = burnout === "HIGH" ? "High" : burnout === "MEDIUM" ? "Medium" : "Low";
+    setPatterns(prev => [
+      { ...prev[0], value: stressLabel, pct: stressPct },
+      prev[1],
+      prev[2],
+      { ...prev[3], value: `${wellnessScore}%`, pct: wellnessScore },
+    ]);
+    const now = new Date();
+    setLastSync(`${now.getHours().toString().padStart(2,"0")}:${now.getMinutes().toString().padStart(2,"0")}:${now.getSeconds().toString().padStart(2,"0")}`);
+  });
 
   const burnoutColor = analytics?.burnoutRisk==="HIGH"?"badge-warning":
                        analytics?.burnoutRisk==="MEDIUM"?"badge-neutral":"badge-positive";

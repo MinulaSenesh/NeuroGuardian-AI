@@ -14,6 +14,7 @@ import java.util.List;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final DeviceTokenRepository deviceTokenRepository;
 
     @GetMapping
     public ResponseEntity<List<Notification>> getNotifications(@AuthenticationPrincipal User user) {
@@ -23,6 +24,30 @@ public class NotificationController {
     @PutMapping("/{id}/read")
     public ResponseEntity<Void> markAsRead(@PathVariable Long id) {
         notificationService.markAsRead(id);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/device-token")
+    public ResponseEntity<Void> registerDeviceToken(
+            @AuthenticationPrincipal User user,
+            @RequestBody DeviceTokenRequest request) {
+        
+        deviceTokenRepository.findByToken(request.getToken())
+            .ifPresentOrElse(
+                t -> {
+                    t.setUser(user);
+                    t.setPlatform(request.getPlatform());
+                    deviceTokenRepository.save(t);
+                },
+                () -> {
+                    DeviceToken newToken = DeviceToken.builder()
+                            .user(user)
+                            .token(request.getToken())
+                            .platform(request.getPlatform())
+                            .build();
+                    deviceTokenRepository.save(newToken);
+                }
+            );
         return ResponseEntity.ok().build();
     }
 }

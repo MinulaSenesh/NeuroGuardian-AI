@@ -3,6 +3,7 @@ package com.neuroguardian.backend.wellness;
 import com.neuroguardian.backend.ai.chat.*;
 import com.neuroguardian.backend.journal.JournalEntry;
 import com.neuroguardian.backend.journal.JournalRepository;
+import com.neuroguardian.backend.notification.PushNotificationService;
 import com.neuroguardian.backend.user.User;
 import com.neuroguardian.backend.user.UserProfile;
 import com.neuroguardian.backend.user.UserProfileRepository;
@@ -10,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Async;
 
 import java.time.Duration;
@@ -28,6 +30,8 @@ public class RiskService {
     private final JournalRepository journalRepository;
     private final UserProfileRepository userProfileRepository;
     private final AiProvider aiProvider;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final PushNotificationService pushNotificationService;
 
     public RiskService(
             RiskRepository riskRepository,
@@ -35,6 +39,8 @@ public class RiskService {
             ChatRepository chatRepository,
             JournalRepository journalRepository,
             UserProfileRepository userProfileRepository,
+            SimpMessagingTemplate messagingTemplate,
+            PushNotificationService pushNotificationService,
             RestTemplateBuilder builder,
             @Value("${ai.provider:ollama}") String providerType,
             @Value("${ollama.url:http://localhost:11434}") String ollamaUrl,
@@ -48,6 +54,8 @@ public class RiskService {
         this.chatRepository = chatRepository;
         this.journalRepository = journalRepository;
         this.userProfileRepository = userProfileRepository;
+        this.messagingTemplate = messagingTemplate;
+        this.pushNotificationService = pushNotificationService;
 
         RestTemplate restTemplate = builder
             .setConnectTimeout(Duration.ofSeconds(10))
@@ -67,7 +75,24 @@ public class RiskService {
     @Async
     public void generatePredictionAsync(User user) {
         log.info("Background AI Analysis triggered for user {}", user.getId());
-        generatePrediction(user);
+        RiskPrediction prediction = generatePrediction(user);
+        if (prediction != null) {
+            Map<String, Object> payload = new HashMap<>();
+            payload.put("wellnessScore", prediction.getWellnessScore());
+            payload.put("burnoutRisk", prediction.getBurnoutRisk());
+            payload.put("focusDropRisk", prediction.getFocusDropRisk());
+            payload.put("AIExplanation", prediction.getAIExplanation());
+            payload.put("timestamp", prediction.getTimestamp());
+            
+            // 1. WebSocket broadcast (In-App)
+            messagingTemplate.convertAndSend("/topic/wellness/" + user.getId(), payload);
+            log.info("WebSocket broadcast sent for user {}: score={}", user.getId(), prediction.getWellnessScore());
+
+            // 2. Push Notification (OS-Level) - only if risk is high
+            if ("HIGH".equalsIgnoreCase(prediction.getBurnoutRisk())) {
+                pushNotificationService.sendBurnoutAlert(user.getId());
+            }
+        }
     }
 
     public RiskPrediction generatePrediction(User user) {

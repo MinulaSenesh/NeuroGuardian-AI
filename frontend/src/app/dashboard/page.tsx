@@ -8,6 +8,8 @@ import Link from "next/link";
 import { fetchWithAuth } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { BreathworkModal } from "@/components/wellness/BreathworkModal";
+import { useWellnessWebSocket } from "@/hooks/useWellnessWebSocket";
+import { cacheSet, cacheGet } from "@/lib/offlineCache";
 
 const CustomTooltip = ({active,payload,label}:any) => {
   if(active&&payload?.length) return (
@@ -185,11 +187,17 @@ export default function DashboardOverview() {
   useEffect(() => {
     if (!mounted) return;
     Promise.all([
-      fetchWithAuth("/wellness/history/mood").then(r=>r.json()).catch(()=>[]),
-      fetchWithAuth("/analytics/prediction").then(r=>r.json()).catch(()=>null),
-      fetchWithAuth("/profile").then(r=>r.json()).catch(()=>null),
-      fetchWithAuth("/habits").then(r=>r.json()).catch(()=>[]),
+      fetchWithAuth("/wellness/history/mood").then(r=>r.json()).catch(()=>cacheGet("moodHistory") || []),
+      fetchWithAuth("/analytics/prediction").then(r=>r.json()).catch(()=>cacheGet("analytics") || null),
+      fetchWithAuth("/profile").then(r=>r.json()).catch(()=>cacheGet("profile") || null),
+      fetchWithAuth("/habits").then(r=>r.json()).catch(()=>cacheGet("habits") || []),
     ]).then(([moods, analyticsData, profileData, habitsData]) => {
+      // Cache for offline use
+      if (Array.isArray(moods) && moods.length > 0) cacheSet("moodHistory", moods);
+      if (analyticsData) cacheSet("analytics", analyticsData);
+      if (profileData) cacheSet("profile", profileData);
+      if (Array.isArray(habitsData)) cacheSet("habits", habitsData);
+
       if (profileData?.name) setUserName(profileData.name);
       else if (profileData?.email) {
         const n = profileData.email.split("@")[0];
@@ -205,7 +213,6 @@ export default function DashboardOverview() {
           const mins = d.getMinutes().toString().padStart(2,"0");
           const ampm = hours >= 12 ? "PM" : "AM";
           const h = hours % 12 || 12;
-          // If entries span multiple days show day name, else show time
           const allSameDay = moods.slice(0,20).every((m2:any) =>
             parseUTC(m2.timestamp).toDateString() === d.toDateString()
           );
@@ -221,6 +228,12 @@ export default function DashboardOverview() {
       setLoading(false);
     });
   }, [mounted]);
+
+  // Real-time WebSocket: instantly update analytics when AI finishes
+  useWellnessWebSocket(user?.id, (data: any) => {
+    setAnalytics(data);
+    cacheSet("analytics", data);
+  });
 
   if (!mounted) return null;
   if (loading) return <DashboardSkeleton />;

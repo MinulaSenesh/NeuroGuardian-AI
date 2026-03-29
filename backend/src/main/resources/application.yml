@@ -28,6 +28,8 @@ spring:
 app:
   cors:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:3000,http://localhost:3001}
+  firebase:
+    credentials-path: ${FIREBASE_CREDENTIALS_PATH:config/firebase-service-account.json}
 
 server:
   port: ${PORT:8080}

@@ -40,6 +40,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 // Actuator - public
                 .requestMatchers("/actuator/**").permitAll()
+                // WebSockets - public upgrade
+                .requestMatchers("/ws/**").permitAll()
                 // Everything else requires auth
                 .anyRequest().authenticated()
             )

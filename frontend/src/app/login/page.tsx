@@ -5,14 +5,34 @@ import { useRouter } from "next/navigation";
 import { Brain, Lock, Mail, Loader2, AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAuthStore } from "@/store/authStore";
+import { useBiometricAuth } from "@/hooks/useBiometricAuth";
+import { Fingerprint } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuthStore();
+  const biometric = useBiometricAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const handleBiometricLogin = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const success = await biometric.authenticate();
+      if (success) {
+        router.push("/dashboard");
+      } else {
+        setError("Biometric authentication failed. Please use your password.");
+      }
+    } catch {
+      setError("Something went wrong with biometric login.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,6 +101,29 @@ export default function LoginPage() {
               {loading ? <><Loader2 className="w-4 h-4 animate-spin"/> Signing in...</> : "Sign In"}
             </button>
           </form>
+
+          {biometric.isEnrolled && (
+            <motion.div 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-4"
+            >
+              <div className="relative flex items-center gap-4 my-6">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-[10px] font-bold text-muted uppercase tracking-widest">or</span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+              
+              <button 
+                onClick={handleBiometricLogin}
+                disabled={loading}
+                className="w-full py-3 md:py-4 rounded-xl border border-primary/30 bg-primary/5 flex items-center justify-center gap-3 text-sm font-bold text-primary hover:bg-primary/10 transition-all disabled:opacity-50 group"
+              >
+                <Fingerprint className="w-5 h-5 transition-transform group-hover:scale-110" />
+                Sign in with Biometrics
+              </button>
+            </motion.div>
+          )}
 
           <p className="text-center text-xs text-muted mt-6">
             New to NeuroGuardian?{" "}

@@ -1,2 +1,11 @@
 backend/target/
 frontend/.next/
+node_modules/
+frontend/node_modules/
+backend/config/firebase-service-account.json
+.env*
+.DS_Store
+.idea/
+.vscode/
+build/
+dist/

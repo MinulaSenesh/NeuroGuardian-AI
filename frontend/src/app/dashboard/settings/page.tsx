@@ -9,6 +9,8 @@ import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, E
 import { useTheme } from "next-themes";
 import { generateWellnessReport } from "@/lib/generatePDF";
 import { useNotificationContext } from "@/context/NotificationContext";
+import { useBiometricAuth } from "@/hooks/useBiometricAuth";
+import { initializeFirebase } from "@/lib/firebase";
 
 type Tab = "profile" | "alerts" | "security";
 
@@ -16,6 +18,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { logout } = useAuthStore();
   const notifCtx = useNotificationContext();
+  const biometric = useBiometricAuth();
   const [tab, setTab] = useState<Tab>("profile");
   const { theme, setTheme } = useTheme();
   const [saving, setSaving] = useState(false);
@@ -31,12 +34,16 @@ export default function SettingsPage() {
   const [notifNudges, setNotifNudges] = useState(true);
   const [notifBurnout, setNotifBurnout] = useState(true);
   const [notifWeekly, setNotifWeekly] = useState(true);
+  const [pushEnabled, setPushEnabled] = useState(false);
   const [email, setEmail] = useState("");
   const [newPass, setNewPass] = useState("");
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [notifTestMsg, setNotifTestMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      setPushEnabled(Notification.permission === "granted");
+    }
     fetchWithAuth("/profile").then(r=>r.json()).then(data => {
       if (data.name) setName(data.name);
       if (data.ageRange) setAgeRange(data.ageRange);
@@ -263,12 +270,34 @@ export default function SettingsPage() {
             <div className="premium-card p-4 md:p-8">
               <div className="flex items-center justify-between mb-6">
                 <h4 className="text-sm font-bold text-foreground">Notification Preferences</h4>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-green-100 text-green-700">
-                  ✓ In-App Alerts
-                </span>
+                <div className="flex gap-2">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                    ✓ WebSocket
+                  </span>
+                  <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded-full", pushEnabled ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700")}>
+                    {pushEnabled ? "✓ Push Support" : "Push Disabled"}
+                  </span>
+                </div>
               </div>
 
               <div className="space-y-4">
+                <div className="flex items-center justify-between p-5 rounded-xl bg-primary/5 border border-primary/20">
+                  <div>
+                    <p className="text-sm font-bold text-primary">Enterprise Push Notifications</p>
+                    <p className="label-xs mt-0.5">OS-level alerts for crisis, burnout, and daily check-ins</p>
+                  </div>
+                  <button onClick={async () => {
+                      if (!pushEnabled) {
+                        await initializeFirebase();
+                        setPushEnabled(Notification.permission === "granted");
+                      }
+                    }}
+                    disabled={pushEnabled}
+                    className={cn("w-12 h-6 rounded-full transition-all relative", pushEnabled?"bg-primary":"bg-border")}>
+                    <span className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all", pushEnabled?"left-7":"left-1")}/>
+                  </button>
+                </div>
+
                 {[
                   {label:"Daily Check-in Reminder", sub:"Remind me to log my mood every 2 hours", state: notifDaily, setter: setNotifDaily},
                   {label:"Wellness Nudges",          sub:"Brief tips and breathing reminders every 90 min", state: notifNudges, setter: setNotifNudges},
@@ -304,8 +333,6 @@ export default function SettingsPage() {
                 ))}
               </div>
 
-
-
               <button onClick={saveProfile} disabled={saving}
                 className="btn-primary w-full py-4 rounded-xl mt-6 flex items-center justify-center gap-2">
                 {saved?<><CheckCircle2 className="w-4 h-4"/>Saved!</>:<><Save className="w-4 h-4"/>Save Preferences</>}
@@ -316,8 +343,37 @@ export default function SettingsPage() {
           {tab === "security" && (
             <>
               <div className="premium-card p-4 md:p-8">
-                <h4 className="text-sm font-bold text-foreground mb-6">Authentication</h4>
+                <h4 className="text-sm font-bold text-foreground mb-6">Security & Authentication</h4>
+                
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between p-5 rounded-xl bg-background border border-border">
+                    <div>
+                      <p className="text-sm font-bold text-foreground">Biometric Lock (Enterprise)</p>
+                      <p className="label-xs mt-0.5">Use Fingerprint or FaceID to access your data</p>
+                      {!biometric.isAvailable && (
+                        <p className="text-[10px] text-amber-600 mt-1 font-bold italic">
+                          {biometric.isNative ? "Not supported by device" : "Available in native app only"}
+                        </p>
+                      )}
+                    </div>
+                    <button 
+                      onClick={async () => {
+                        const success = await biometric.enroll(!biometric.isEnrolled);
+                        if (success) {
+                          notifCtx.addToast(
+                            biometric.isEnrolled ? "Biometric Disabled" : "Biometric Enabled",
+                            biometric.isEnrolled ? "You'll use your password to login." : "You can now use your biometric ID to login.",
+                            "test"
+                          );
+                        }
+                      }}
+                      disabled={!biometric.isAvailable}
+                      className={cn("w-12 h-6 rounded-full transition-all relative", biometric.isEnrolled?"bg-primary":"bg-border", !biometric.isAvailable && "opacity-30")}
+                    >
+                      <span className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all", biometric.isEnrolled?"left-7":"left-1")}/>
+                    </button>
+                  </div>
+
                   <div>
                     <label className="label-xs mb-2 block">Authentication Email</label>
                     <input value={email} disabled className="system-input opacity-60 cursor-not-allowed"/>
