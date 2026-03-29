@@ -238,7 +238,6 @@ export default function DashboardOverview() {
   if (!mounted) return null;
   if (loading) return <DashboardSkeleton />;
 
-  // Only show meaningful data when enough entries exist
   const hasEnoughData = totalMoods >= 3;
   const hasAnyData = totalMoods >= 1;
 
@@ -282,7 +281,7 @@ export default function DashboardOverview() {
         initial={{opacity:0,y:16}} animate={{opacity:1,y:0}}>
         <div>
           <p className="section-tag mb-2">
-            {`How you are feeling: ${burnoutRisk === "LOW" ? "Steady" : burnoutRisk === "MEDIUM" ? "Watch Out" : "Steady"}`}
+            {`Status: ${!hasEnoughData ? "Building Baseline" : burnoutRisk === "LOW" ? "Steady" : "Watch Out"}`}
           </p>
           <h2 className="text-4xl font-bold text-foreground leading-tight mb-3">
             {greeting}, {displayName}. 
@@ -290,7 +289,7 @@ export default function DashboardOverview() {
           <p className="text-sm text-muted leading-relaxed max-w-lg">
             {totalMoods > 0
               ? `You have logged ${totalMoods} mood entries so far. Keep it up!`
-              : <>Your mind is finding its balance. Log your first mood to see real insights! <Heart className="w-3.5 h-3.5 text-blue-400 fill-blue-400 inline-block mb-0.5 ml-1" /></>}
+              : "Your mind is finding its balance. Log your first mood to see real AI insights!"}
           </p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
@@ -345,7 +344,7 @@ export default function DashboardOverview() {
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h4 className="text-base font-bold text-foreground">Your Inner Balance</h4>
-                <p className="label-xs mt-1">{moodHistory.length>0?"Based on your real mood logs":"Log moods to see your real chart ✨"}</p>
+                <p className="label-xs mt-1">{moodHistory.length>0?"Based on your real mood logs":"Chart will appear after your first log"}</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-primary"/>
@@ -445,7 +444,7 @@ export default function DashboardOverview() {
             </div>
             <p className="section-tag mb-3 flex items-center gap-1.5" style={{color:"#6BA8A8"}}>A Gentle Nudge <Heart className="w-3.5 h-3.5 fill-current"/></p>
             <h5 className="text-lg font-bold text-white leading-tight mb-3">
-              {moodHistory.length===0?"Start your journey!":<>Keep the momentum! <Leaf className="w-4 h-4 inline-block text-emerald-400"/></>}
+              {moodHistory.length===0?"Ready to start?":"Keep the momentum!"}
             </h5>
             <p className="text-sm text-slate-400 leading-relaxed mb-6">
               {moodHistory.length===0

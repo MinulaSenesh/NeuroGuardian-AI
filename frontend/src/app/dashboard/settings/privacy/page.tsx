@@ -19,7 +19,7 @@ export default function PrivacySettingsPage() {
       <button onClick={() => router.back()} className="flex items-center gap-2 text-muted hover:text-white transition-all text-sm mb-4">
         <ArrowLeft className="w-4 h-4" /> Back to Dashboard
       </button>
-      
+
       <div className="mb-8">
         <h2 className="text-3xl font-bold">Privacy & Security</h2>
         <p className="text-muted">Control your data and how it's used for AI insights.</p>
@@ -31,14 +31,14 @@ export default function PrivacySettingsPage() {
             <Lock className="w-6 h-6 text-secondary" />
             <h3 className="text-xl font-bold">Data Control</h3>
           </div>
-          
+
           <div className="space-y-4">
             <div className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5">
               <div>
                 <p className="font-medium">AI Personalization</p>
                 <p className="text-xs text-muted">Use logs for better predictions</p>
               </div>
-              <input type="checkbox" checked={settings.aiPersonalization} onChange={() => {}} className="w-5 h-5 accent-secondary" />
+              <input type="checkbox" checked={settings.aiPersonalization} onChange={() => { }} className="w-5 h-5 accent-secondary" />
             </div>
 
             <div className="flex items-center justify-between p-4 rounded-xl bg-white/5 border border-white/5">
@@ -46,7 +46,7 @@ export default function PrivacySettingsPage() {
                 <p className="font-medium">Anonymous Analytics</p>
                 <p className="text-xs text-muted">Help us improve the engine</p>
               </div>
-              <input type="checkbox" checked={settings.anonymousAnalytics} onChange={() => {}} className="w-5 h-5 accent-secondary" />
+              <input type="checkbox" checked={settings.anonymousAnalytics} onChange={() => { }} className="w-5 h-5 accent-secondary" />
             </div>
           </div>
         </GlassCard>
@@ -66,7 +66,7 @@ export default function PrivacySettingsPage() {
                 <option>Organization Only</option>
               </select>
             </div>
-            
+
             <div className="p-4 rounded-xl bg-accent/5 border border-accent/20">
               <p className="text-xs text-accent/80 leading-relaxed">
                 Your journal entries are ALWAYS encrypted and never visible to anyone else, including admins.
@@ -83,7 +83,7 @@ export default function PrivacySettingsPage() {
         </div>
         <div className="flex gap-4">
           <button className="text-sm font-bold text-white hover:underline">Export</button>
-          <button className="text-sm font-bold text-red-500 hover:underline">Delete All</button>
+          <button onClick={() => router.push("/dashboard/settings")} className="text-sm font-bold text-red-500 hover:underline">Delete All</button>
         </div>
       </GlassCard>
     </div>

@@ -32,16 +32,24 @@ async function createIcons() {
     .png()
     .toFile(path.join(assetsDir, 'icon.png'));
 
-  // Also create splash.png (same but 2732x2732, centered)
-  await sharp(buffer)
-    .resize(2732, 2732, {
-        fit: "contain",
-        background: "#367C7C"
-    })
-    .png()
-    .toFile(path.join(assetsDir, 'splash.png'));
+  const publicDir = path.join(__dirname, 'public');
+  if (!fs.existsSync(publicDir)){
+      fs.mkdirSync(publicDir);
+  }
 
-  console.log("Assets created!");
+  // Create 192x192 for manifest
+  await sharp(buffer)
+    .resize(192, 192)
+    .png()
+    .toFile(path.join(publicDir, 'icon-192.png'));
+
+  // Create 512x512 for manifest
+  await sharp(buffer)
+    .resize(512, 512)
+    .png()
+    .toFile(path.join(publicDir, 'icon-512.png'));
+
+  console.log("Assets and public icons created!");
 }
 
 createIcons();
