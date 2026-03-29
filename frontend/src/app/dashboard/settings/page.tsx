@@ -41,8 +41,10 @@ export default function SettingsPage() {
   const [notifTestMsg, setNotifTestMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && "Notification" in window) {
       setPushEnabled(Notification.permission === "granted");
+    } else {
+      setPushEnabled(false);
     }
     fetchWithAuth("/profile").then(r=>r.json()).then(data => {
       if (data.name) setName(data.name);

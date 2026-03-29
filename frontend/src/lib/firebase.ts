@@ -21,8 +21,15 @@ export const initializeFirebase = async () => {
     const app = initializeApp(firebaseConfig);
     const messaging = getMessaging(app);
 
-    // Request permission
-    const permission = await Notification.requestPermission();
+    // Request permission (safely)
+    let permission = "denied";
+    if ("Notification" in window) {
+      permission = await Notification.requestPermission();
+    } else {
+      console.log("Notification API not supported on this platform.");
+      return;
+    }
+
     if (permission !== "granted") {
       console.log("Notification permission denied");
       return;

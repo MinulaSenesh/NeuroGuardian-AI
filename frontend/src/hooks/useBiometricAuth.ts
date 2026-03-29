@@ -22,8 +22,14 @@ export function useBiometricAuth() {
 
       if (native) {
         try {
-          const result = await NativeBiometric.isAvailable();
-          setIsAvailable(result.isAvailable);
+          // Extra safety check for plugin registration
+          if (NativeBiometric && typeof NativeBiometric.isAvailable === "function") {
+            const result = await NativeBiometric.isAvailable();
+            setIsAvailable(result.isAvailable);
+          } else {
+            console.warn("NativeBiometric plugin not found or not synced.");
+            setIsAvailable(false);
+          }
           
           // Check if user has toggled it on in our app settings
           const enrolled = localStorage.getItem("ng_biometric_enrolled") === "true";
