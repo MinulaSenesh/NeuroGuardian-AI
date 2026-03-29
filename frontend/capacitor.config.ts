@@ -4,12 +4,18 @@ const config: CapacitorConfig = {
   appId: 'com.minulasenesh.neuroguardian',
   appName: 'NeuroGuardian',
   webDir: 'out',
-  /*
+  android: {
+    allowMixedContent: true
+  },
   server: {
-    url: 'https://neuro-guardian-ai.vercel.app',
-    cleartext: true
+    androidScheme: 'https',
+    hostname: 'localhost'
+  },
+  plugins: {
+    CapacitorHttp: {
+      enabled: true
+    }
   }
-  */
 };
 
 export default config;

@@ -1,5 +1,5 @@
 import { useAuthStore } from "@/store/authStore";
-import { queueMutation, cacheGet } from "@/lib/offlineCache";
+import { queueMutation, cacheGet, cacheSet } from "@/lib/offlineCache";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 
@@ -56,6 +56,16 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
         window.location.href = "/login";
       }
       throw new Error("Authentication expired.");
+    }
+
+    // Auto-cache successful GET responses for offline use
+    if (!isMutation && response.ok) {
+      try {
+        const cloned = response.clone();
+        const data = await cloned.json();
+        const cacheKey = endpoint.replace(/\//g, "_").replace(/^_/, "");
+        cacheSet(cacheKey, data);
+      } catch (_) { /* non-JSON response, skip */ }
     }
 
     return response;
