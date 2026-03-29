@@ -141,12 +141,17 @@ export default function SettingsPage() {
     }
   };
 
-  const handleReset = async () => {
+  const handleReset = async (password?: string, isBiometric?: boolean) => {
     setResetting(true);
     setResetError(null);
     try {
       const res = await fetchWithAuth("/profile/reset", {
-        method: "DELETE"
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password: password || "",
+          biometricVerified: isBiometric || false
+        })
       });
       if (res.ok) {
         setShowResetModal(false);
@@ -154,7 +159,7 @@ export default function SettingsPage() {
         router.push("/login?message=Account Reset Successful");
       } else {
         const data = await res.json().catch(() => ({}));
-        setResetError(data.message || `Error ${res.status}: Account reset could not be completed.`);
+        setResetError(data.message || `Error ${res.status}: Verification failed. Please check your password.`);
       }
     } catch (e: any) {
       setResetError(`System error: ${e.message || "Connection lost. Please check your network."}`);
@@ -497,7 +502,7 @@ export default function SettingsPage() {
               <button 
                 onClick={async () => {
                   const success = await biometric.authenticate();
-                  if (success) handleReset();
+                  if (success) handleReset(undefined, true);
                 }}
                 className="w-full py-4 rounded-xl border border-secondary bg-secondary/5 hover:bg-secondary/10 flex items-center justify-center gap-3 transition-all group"
               >
@@ -533,7 +538,7 @@ export default function SettingsPage() {
                 )}
 
                 <button 
-                  onClick={handleReset}
+                  onClick={() => handleReset(resetPass, false)}
                   disabled={!resetPass || resetting}
                   className="btn-primary w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:grayscale transition-all"
                 >
