@@ -17,7 +17,7 @@ const navItems = [
   { label: "OVERVIEW",  href: "/dashboard",         icon: LayoutDashboard },
   { label: "WELLNESS",  href: "/dashboard/wellness", icon: Activity },
   { label: "JOURNAL",   href: "/dashboard/journal",  icon: BookOpen },
-  { label: "COMPANION", href: "/dashboard/chat",     icon: MessageCircle },
+  { label: "AI GUIDE", href: "/dashboard/chat",     icon: MessageCircle },
   { label: "REPORTS",   href: "/dashboard/log",      icon: ClipboardList },
   { label: "HABITS",    href: "/dashboard/habits",   icon: Flame },
   { label: "SETTINGS",  href: "/dashboard/settings", icon: Settings },
