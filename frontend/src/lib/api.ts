@@ -94,7 +94,7 @@ export async function fetchWithAuth(endpoint: string, options: RequestInit = {})
     // For GET requests that fail, try returning cached data
     if (!isMutation && isNetworkError) {
       const cacheKey = endpoint.replace(/\//g, "_").replace(/^_/, "");
-      const cached = cacheGet(cacheKey, 1000 * 60 * 60); // 1 hour max for offline
+      const cached = cacheGet(cacheKey, 1000 * 60 * 60 * 24); // 24 hours for offline
       if (cached) {
         return new Response(JSON.stringify(cached), {
           status: 200,

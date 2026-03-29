@@ -10,7 +10,7 @@ import { useTheme } from "next-themes";
 import { generateWellnessReport } from "@/lib/generatePDF";
 import { useNotificationContext } from "@/context/NotificationContext";
 import { useBiometricAuth } from "@/hooks/useBiometricAuth";
-import { initializeFirebase } from "@/lib/firebase";
+import { initializeFirebase, checkPushPermission } from "@/lib/firebase";
 
 type Tab = "profile" | "alerts" | "security";
 
@@ -45,11 +45,7 @@ export default function SettingsPage() {
   const [resetError, setResetError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
-      setPushEnabled(Notification.permission === "granted");
-    } else {
-      setPushEnabled(false);
-    }
+    checkPushPermission().then(granted => setPushEnabled(granted));
     fetchWithAuth("/profile").then(r=>r.json()).then(data => {
       if (data.name) setName(data.name);
       if (data.ageRange) setAgeRange(data.ageRange);
@@ -326,16 +322,22 @@ export default function SettingsPage() {
                   </div>
                   <button onClick={async () => {
                       if (!pushEnabled) {
-                        await initializeFirebase();
-                        if (typeof window !== "undefined" && "Notification" in window) {
-                          setPushEnabled(Notification.permission === "granted");
-                        } else {
-                          // On native, initializeFirebase handles the check
-                          setPushEnabled(true); 
-                        }
+                        try {
+                          await initializeFirebase();
+                          const isGranted = await checkPushPermission();
+                          setPushEnabled(isGranted);
+                          if (isGranted) {
+                            notifCtx.addToast("✓ Smart Alerts Enabled", "Your device is registered for notifications.", "test");
+                          }
+                        } catch(e) {}
+                      } else {
+                        try {
+                          await fetchWithAuth("/notifications/device-token/all", { method: "DELETE" });
+                          setPushEnabled(false);
+                          notifCtx.addToast("Smart Alerts Disabled", "Your device has been unregistered.", "test");
+                        } catch(e) {}
                       }
                     }}
-                    disabled={pushEnabled}
                     className={cn("w-12 h-6 rounded-full transition-all relative", pushEnabled?"bg-primary":"bg-border")}>
                     <span className={cn("absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all", pushEnabled?"left-7":"left-1")}/>
                   </button>

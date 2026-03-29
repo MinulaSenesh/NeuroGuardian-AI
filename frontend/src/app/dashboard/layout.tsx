@@ -8,13 +8,14 @@ import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { BreathworkModal } from "@/components/wellness/BreathworkModal";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { initializeFirebase } from "@/lib/firebase";
+import { initializeFirebase, checkPushPermission } from "@/lib/firebase";
+import { Capacitor } from "@capacitor/core";
 import { NotificationContext } from "@/context/NotificationContext";
 import { NotificationToastContainer } from "@/components/notifications/NotificationToast";
 import {
   LayoutDashboard, Activity, Brain, BookOpen, MessageCircle,
   ClipboardList, Settings, Plus, Menu, X, LogOut,
-  Flame, WifiOff, RefreshCw, CloudOff, Check, Bell
+  Flame, RefreshCw, Check, Bell
 } from "lucide-react";
 
 const navItems = [
@@ -67,13 +68,39 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!token) return;
 
-    // Initialize Firebase Push
-    if (typeof window !== "undefined" && "Notification" in window && Notification.permission !== "granted") {
-      setShowPushPrompt(true);
+    if (Capacitor.isNativePlatform()) {
+      // Native apps strictly manage their own permission states natively
+      checkPushPermission().then(granted => {
+        if (granted) initializeFirebase();
+      });
     } else {
-      initializeFirebase();
+      // Web apps use browser Notification API
+      if (typeof window !== "undefined" && "Notification" in window && Notification.permission !== "granted") {
+        setShowPushPrompt(true);
+      } else {
+        initializeFirebase();
+      }
     }
   }, [token]);
+
+  // Listen for FCM foreground push messages and show them as in-app toasts
+  useEffect(() => {
+    const handleFcmMessage = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail?.title) {
+        // Determine toast type from title keywords
+        let type: "daily" | "nudge" | "burnout" | "weekly" | "test" = "nudge";
+        const lowerTitle = detail.title.toLowerCase();
+        if (lowerTitle.includes("check") || lowerTitle.includes("mood")) type = "daily";
+        else if (lowerTitle.includes("burnout") || lowerTitle.includes("risk") || lowerTitle.includes("stress") || lowerTitle.includes("alert")) type = "burnout";
+        else if (lowerTitle.includes("weekly") || lowerTitle.includes("summary")) type = "weekly";
+        addToast(detail.title, detail.body || "", type);
+      }
+    };
+
+    window.addEventListener("fcm-foreground-message", handleFcmMessage);
+    return () => window.removeEventListener("fcm-foreground-message", handleFcmMessage);
+  }, [addToast]);
 
   const handleEnablePush = async () => {
     await initializeFirebase();
@@ -204,33 +231,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {/* ===== MAIN ===== */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
 
-          {/* ===== OFFLINE BANNER ===== */}
-          <AnimatePresence>
-            {!isOnline && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="bg-amber-500/10 border-b border-amber-500/20 overflow-hidden flex-shrink-0"
-              >
-                <div className="flex items-center justify-between px-4 py-2.5 md:px-6">
-                  <div className="flex items-center gap-2.5">
-                    <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                      OFFLINE
-                    </span>
-                    {pendingCount > 0 && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                        {pendingCount} pending
-                      </span>
-                    )}
-                  </div>
-                  <CloudOff className="w-3.5 h-3.5 text-amber-500/50" />
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+
 
           {/* ===== PUSH NOTIFICATION PROMPT ===== */}
           <AnimatePresence>
@@ -317,7 +318,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Menu className="w-5 h-5 text-foreground" />
             </button>
             <div className="flex items-center gap-2">
-              {!isOnline && <WifiOff className="w-3.5 h-3.5 text-amber-500" />}
               <div className="w-6 h-6 rounded-lg flex items-center justify-center btn-primary">
                 <Brain className="w-3 h-3 text-white" />
               </div>

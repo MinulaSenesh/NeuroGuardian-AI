@@ -25,7 +25,7 @@ export function cacheSet(key: string, data: any): void {
   }
 }
 
-export function cacheGet<T = any>(key: string, maxAgeMs: number = 1000 * 60 * 30): T | null {
+export function cacheGet<T = any>(key: string, maxAgeMs: number = 1000 * 60 * 60 * 24): T | null {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + key);
     if (!raw) return null;

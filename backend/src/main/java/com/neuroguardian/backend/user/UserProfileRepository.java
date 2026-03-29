@@ -14,5 +14,6 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
 
     java.util.List<UserProfile> findAllByNotifDailyCheckInTrue();
     java.util.List<UserProfile> findAllByNotifWellnessNudgesTrue();
+    java.util.List<UserProfile> findAllByNotifBurnoutAlertsTrue();
     java.util.List<UserProfile> findAllByNotifWeeklySummaryTrue();
 }

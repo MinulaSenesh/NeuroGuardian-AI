@@ -16,6 +16,19 @@ const firebaseConfig = {
 
 const VAPID_KEY = "NGakqe67uPUpVvyGgDQovmC8A8vSLmH3GKFa7zz1dlI";
 
+export const checkPushPermission = async (): Promise<boolean> => {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const status = await PushNotifications.checkPermissions();
+      return status.receive === "granted";
+    } catch { return false; }
+  }
+  if (typeof window !== "undefined" && "Notification" in window) {
+    return Notification.permission === "granted";
+  }
+  return false;
+};
+
 export const initializeFirebase = async () => {
   // 1. Handle Native Platform (Android/iOS)
   if (Capacitor.isNativePlatform()) {
@@ -43,6 +56,28 @@ export const initializeFirebase = async () => {
 
       await PushNotifications.addListener("pushNotificationReceived", (notification) => {
         console.log("Native Push received:", notification);
+        // Emit custom event so the Dashboard layout can show an in-app toast
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("fcm-foreground-message", {
+            detail: {
+              title: notification.title || "NeuroGuardian",
+              body: notification.body || "",
+            }
+          }));
+        }
+      });
+
+      // Create a high-priority notification channel for Android 8+
+      // This forces the phone to vibrate and show a heads-up display
+      await PushNotifications.createChannel({
+        id: 'neuro_alerts',
+        name: 'NeuroGuardian Alerts',
+        description: 'Important wellness alerts',
+        importance: 5, // 5 = High importance (Vibration + Sound + Popup)
+        visibility: 1, // 1 = Show on lock screen
+        vibration: true,
+        lights: true,
+        lightColor: '#2A6E6E'
       });
 
       // Register with Apple / Google to get token
@@ -84,6 +119,15 @@ export const initializeFirebase = async () => {
 
     onMessage(messaging, (payload) => {
       console.log("Web Message received in foreground:", payload);
+      // Emit custom event so the Dashboard layout can show an in-app toast
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("fcm-foreground-message", {
+          detail: {
+            title: payload.notification?.title || "NeuroGuardian",
+            body: payload.notification?.body || "",
+          }
+        }));
+      }
     });
 
   } catch (error) {

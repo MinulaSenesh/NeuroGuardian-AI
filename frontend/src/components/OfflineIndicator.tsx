@@ -1,23 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
-import { WifiOff, Wifi } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const OfflineIndicator: React.FC = () => {
   const [isOffline, setIsOffline] = useState(false);
-  const [showBackOnline, setShowBackOnline] = useState(false);
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOffline(false);
-      setShowBackOnline(true);
-      setTimeout(() => setShowBackOnline(false), 3000);
-    };
-    const handleOffline = () => {
-      setIsOffline(true);
-      setShowBackOnline(false);
-    };
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
 
     setIsOffline(!navigator.onLine);
 
@@ -31,32 +23,26 @@ export const OfflineIndicator: React.FC = () => {
   }, []);
 
   return (
-    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none">
-      <AnimatePresence>
-        {isOffline && (
-          <motion.div
-            initial={{ y: -50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -50, opacity: 0 }}
-            className="bg-red-500/90 backdrop-blur-md text-white px-4 py-2 rounded-full flex items-center gap-2 shadow-lg border border-white/20"
-          >
-            <WifiOff className="w-4 h-4 animate-pulse" />
-            <span className="text-xs font-bold tracking-tight">OFFLINE MODE</span>
-          </motion.div>
-        )}
-
-        {showBackOnline && (
-          <motion.div
-            initial={{ y: -50, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -50, opacity: 0 }}
-            className="bg-emerald-500/90 backdrop-blur-md text-white px-4 py-2 rounded-full flex items-center gap-2 shadow-lg border border-white/20"
-          >
-            <Wifi className="w-4 h-4" />
-            <span className="text-xs font-bold tracking-tight">BACK ONLINE</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <AnimatePresence>
+      {isOffline && (
+        <motion.div
+          initial={{ y: -40, opacity: 0, scale: 0.9 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ y: -40, opacity: 0, scale: 0.9 }}
+          transition={{ type: "spring", damping: 22, stiffness: 300 }}
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-[9999]"
+          style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
+        >
+          <div className="flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/25 shadow-sm"
+            style={{ background: "rgba(42,110,110,0.10)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+            <span className="relative flex items-center justify-center w-4 h-4">
+              <span className="absolute inset-0 rounded-full bg-primary/25 animate-ping" style={{ animationDuration: "2.5s" }} />
+              <WifiOff className="relative w-3 h-3 text-primary" />
+            </span>
+            <span className="text-[10px] font-bold text-primary uppercase tracking-widest">Offline</span>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
