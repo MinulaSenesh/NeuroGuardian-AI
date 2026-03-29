@@ -3,7 +3,10 @@ package com.neuroguardian.backend.user;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -13,6 +16,8 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> getProfile(@AuthenticationPrincipal User user) {
@@ -29,8 +34,18 @@ public class UserController {
         return ResponseEntity.ok(toDto(updated, user));
     }
 
-    @DeleteMapping("/reset")
-    public ResponseEntity<Map<String, String>> resetAccount(@AuthenticationPrincipal User user) {
+    @PostMapping("/reset")
+    public ResponseEntity<Map<String, String>> resetAccount(
+            @AuthenticationPrincipal User userPrincipal,
+            @RequestBody ResetRequest request
+    ) {
+        User user = userRepository.findById(userPrincipal.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                
+        if (!request.isBiometricVerified() && (request.getPassword() == null || !passwordEncoder.matches(request.getPassword(), user.getPassword()))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Security verification failed. Please check your password.");
+        }
+        
         userService.resetUserData(user.getId());
         Map<String, String> response = new HashMap<>();
         response.put("message", "User data has been successfully reset.");
