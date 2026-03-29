@@ -144,9 +144,13 @@ export default function SettingsPage() {
   const handleReset = async (password?: string, isBiometric?: boolean) => {
     setResetting(true);
     setResetError(null);
+    if (!useAuthStore.getState().token) {
+      setResetError("Not authenticated. Please log in again.");
+      return;
+    }
     try {
       const res = await fetchWithAuth("/profile/reset", {
-        method: "DELETE",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           password: password || "",
