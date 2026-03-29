@@ -5,7 +5,7 @@ import { fetchWithAuth } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown, Sun, Moon, Laptop, Clock, HeartPulse, Zap, FileText } from "lucide-react";
+import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown, Sun, Moon, Laptop, Clock, HeartPulse, Zap, FileText, X, Lock, Fingerprint } from "lucide-react";
 import { useTheme } from "next-themes";
 import { generateWellnessReport } from "@/lib/generatePDF";
 import { useNotificationContext } from "@/context/NotificationContext";
@@ -39,6 +39,10 @@ export default function SettingsPage() {
   const [newPass, setNewPass] = useState("");
   const [generatingPDF, setGeneratingPDF] = useState(false);
   const [notifTestMsg, setNotifTestMsg] = useState<string | null>(null);
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetPass, setResetPass] = useState("");
+  const [resetError, setResetError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
@@ -134,6 +138,28 @@ export default function SettingsPage() {
       console.error("PDF generation failed", e);
     } finally {
       setGeneratingPDF(false);
+    }
+  };
+
+  const handleReset = async () => {
+    setResetting(true);
+    setResetError(null);
+    try {
+      const res = await fetchWithAuth("/profile/reset", {
+        method: "DELETE"
+      });
+      if (res.ok) {
+        setShowResetModal(false);
+        logout();
+        router.push("/login?message=Account Reset Successful");
+      } else {
+        const data = await res.json();
+        setResetError(data.message || "Reset failed. Please try again.");
+      }
+    } catch (e) {
+      setResetError("Network error. Please try again.");
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -428,19 +454,96 @@ export default function SettingsPage() {
               <div className="premium-card p-4 md:p-8 border-red-100">
                 <div className="flex items-center gap-3 mb-4">
                   <Trash2 className="w-5 h-5 text-red-500"/>
-                  <h4 className="text-sm font-bold text-red-600">Irreversible Actions</h4>
+                  <h4 className="text-sm font-bold text-red-600">Danger Zone</h4>
                 </div>
                 <p className="text-xs text-muted leading-relaxed mb-6">
-                  Purge all biometric data, journal entries, and account metadata. This cannot be undone.
+                  Permanently delete all your records, mood history, and AI insights. This is an irreversible action.
                 </p>
-                <button className="w-full py-3 rounded-xl border-2 border-red-200 text-red-500 text-xs font-bold uppercase tracking-wider hover:bg-red-50 transition-all">
-                  Purge System Data
+                <button 
+                  onClick={() => setShowResetModal(true)}
+                  className="w-full py-3 rounded-xl border-2 border-red-200 text-red-500 text-xs font-bold uppercase tracking-wider hover:bg-red-50 transition-all">
+                  Reset All Data
                 </button>
               </div>
             </>
           )}
         </motion.div>
       </div>
+
+      {showResetModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <motion.div 
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            className="premium-card max-w-md w-full p-8 shadow-2xl relative overflow-hidden"
+          >
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500 via-red-300 to-red-500" />
+            <button 
+              onClick={() => setShowResetModal(false)}
+              className="absolute right-4 top-4 p-2 rounded-full hover:bg-muted/10 transition-colors"
+            >
+              <X className="w-5 h-5 text-muted" />
+            </button>
+
+            <div className="text-center mb-8">
+              <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-red-100">
+                <Trash2 className="w-8 h-8 text-red-500" />
+              </div>
+              <h3 className="text-xl font-bold text-foreground mb-2">Security Verification</h3>
+              <p className="text-sm text-muted">Please verify your identity to permanently reset your account data.</p>
+            </div>
+
+            <div className="space-y-6">
+              <button 
+                onClick={async () => {
+                  const success = await biometric.authenticate();
+                  if (success) handleReset();
+                }}
+                className="w-full py-4 rounded-xl border border-secondary bg-secondary/5 hover:bg-secondary/10 flex items-center justify-center gap-3 transition-all group"
+              >
+                <Fingerprint className="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
+                <span className="text-sm font-semibold">Verify with Biometrics</span>
+              </button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-muted/20" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted">or use password</span>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="relative">
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+                  <input 
+                    type="password"
+                    placeholder="Enter account password"
+                    value={resetPass}
+                    onChange={(e) => setResetPass(e.target.value)}
+                    className="system-input pl-12"
+                  />
+                </div>
+
+                {resetError && (
+                  <div className="p-3 rounded-lg bg-red-50 border border-red-100 text-red-600 text-xs font-medium animate-in slide-in-from-top-1">
+                    {resetError}
+                  </div>
+                )}
+
+                <button 
+                  onClick={handleReset}
+                  disabled={!resetPass || resetting}
+                  className="btn-primary w-full py-4 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:grayscale transition-all"
+                >
+                  {resetting ? <Loader2 className="w-5 h-5 animate-spin" /> : "Confirm Reset"}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 }
