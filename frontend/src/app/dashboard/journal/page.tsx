@@ -144,14 +144,14 @@ export default function JournalPage() {
       {/* Search */}
       <motion.div className="flex items-center gap-3"
         initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:0.05}}>
-        <div className="flex-1 flex items-center gap-3 bg-white border border-border rounded-xl px-4 py-3 focus-within:border-primary/40 transition-all">
+        <div className="flex-1 flex items-center gap-3 bg-card border border-border rounded-xl px-4 py-3 focus-within:border-primary/40 transition-all">
           <Search className="w-4 h-4 text-muted shrink-0"/>
           <input value={search} onChange={e=>setSearch(e.target.value)}
             placeholder="Search entries..."
             className="flex-1 text-sm outline-none bg-transparent text-foreground placeholder:text-muted-dim"/>
           {search && <button onClick={()=>setSearch("")}><X className="w-4 h-4 text-muted hover:text-foreground"/></button>}
         </div>
-        <button className="flex items-center gap-2 px-4 py-3 rounded-xl border border-border bg-white hover:bg-accent transition-all text-muted hover:text-primary">
+        <button className="flex items-center gap-2 px-4 py-3 rounded-xl border border-border bg-card hover:bg-accent transition-all text-muted hover:text-primary">
           <Filter className="w-4 h-4"/>
           <span className="label-xs">Filter</span>
         </button>
@@ -320,7 +320,7 @@ export default function JournalPage() {
               initial={{opacity:0,scale:0.95,y:20}}
               animate={{opacity:1,scale:1,y:0}}
               exit={{opacity:0,scale:0.95,y:20}}
-              className="bg-white rounded-2xl p-4 md:p-8 w-full max-w-lg shadow-2xl">
+              className="bg-card rounded-2xl p-4 md:p-8 w-full max-w-lg shadow-2xl">
 
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-bold text-foreground">New Entry ✍️</h3>

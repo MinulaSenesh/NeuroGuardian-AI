@@ -13,19 +13,24 @@ import java.util.List;
 public class WellnessController {
 
     private final WellnessService wellnessService;
+    private final RiskService riskService;
 
     @PostMapping("/mood")
     public ResponseEntity<MoodEntry> logMood(
             @AuthenticationPrincipal User user,
             @RequestBody MoodRequest request) {
-        return ResponseEntity.ok(wellnessService.saveMood(user, request.getScore(), request.getEnergy(), request.getNote()));
+        MoodEntry entry = wellnessService.saveMood(user, request.getScore(), request.getEnergy(), request.getNote());
+        riskService.generatePredictionAsync(user);
+        return ResponseEntity.ok(entry);
     }
 
     @PostMapping("/stress")
     public ResponseEntity<StressLog> logStress(
             @AuthenticationPrincipal User user,
             @RequestBody StressRequest request) {
-        return ResponseEntity.ok(wellnessService.saveStress(user, request.getLevel(), request.getTriggers()));
+        StressLog logEntry = wellnessService.saveStress(user, request.getLevel(), request.getTriggers());
+        riskService.generatePredictionAsync(user);
+        return ResponseEntity.ok(logEntry);
     }
 
     @GetMapping("/history/mood")

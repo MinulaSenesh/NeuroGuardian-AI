@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { CapacitorHardwareBackButton } from "@/components/CapacitorHardwareBackButton";
+import { ThemeProvider } from "@/components/ThemeProvider";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -25,8 +26,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased" suppressHydrationWarning>
-        <CapacitorHardwareBackButton />
-        {children}
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+          <CapacitorHardwareBackButton />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

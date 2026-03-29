@@ -92,7 +92,7 @@ export function BreathworkModal({ onClose, mode = "gentle" }: { onClose: () => v
         initial={{opacity:0,scale:0.9,y:20}}
         animate={{opacity:1,scale:1,y:0}}
         exit={{opacity:0,scale:0.9,y:20}}
-        className="bg-white rounded-2xl p-10 w-full max-w-md shadow-2xl text-center relative">
+        className="bg-card rounded-2xl p-10 w-full max-w-md shadow-2xl text-center relative">
 
         <button onClick={onClose}
           className="absolute top-4 right-4 p-2 text-muted hover:text-foreground hover:bg-accent rounded-xl transition-all">

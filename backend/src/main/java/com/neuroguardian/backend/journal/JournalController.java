@@ -8,19 +8,24 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+import com.neuroguardian.backend.wellness.RiskService;
+
 @RestController
 @RequestMapping("/api/v1/journals")
 @RequiredArgsConstructor
 public class JournalController {
 
     private final JournalService journalService;
+    private final RiskService riskService;
 
     @PostMapping
     public ResponseEntity<JournalEntry> createEntry(
             @AuthenticationPrincipal User user,
             @RequestBody JournalRequest request
     ) {
-        return ResponseEntity.ok(journalService.saveEntry(user, request.getContent(), request.getMoodTag()));
+        JournalEntry entry = journalService.saveEntry(user, request.getContent(), request.getMoodTag());
+        riskService.generatePredictionAsync(user);
+        return ResponseEntity.ok(entry);
     }
 
     @GetMapping

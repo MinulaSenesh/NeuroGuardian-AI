@@ -178,7 +178,7 @@ export default function CompanionPage() {
                 <div className="flex flex-col gap-1 max-w-[70%]">
                   <div className={cn("rounded-2xl px-5 py-3.5 text-sm leading-relaxed",
                     msg.from==="ai"
-                      ?"bg-white border border-border text-foreground rounded-tl-sm"
+                      ?"bg-card border border-border text-foreground rounded-tl-sm"
                       :"text-white rounded-tr-sm")}
                     style={msg.from==="user"?{background:"linear-gradient(135deg,#4A8B8B,#2D6A6A)"}:{}}>
                     {msg.from==="ai" ? formatMessage(msg.text) : msg.text}
@@ -203,7 +203,7 @@ export default function CompanionPage() {
                 <div className="w-8 h-8 rounded-full bg-accent border border-primary/15 flex items-center justify-center shrink-0">
                   <Zap className="w-3.5 h-3.5 text-primary"/>
                 </div>
-                <div className="bg-white border border-border rounded-2xl rounded-tl-sm px-5 py-3.5">
+                <div className="bg-card border border-border rounded-2xl rounded-tl-sm px-5 py-3.5">
                   <TypingDots/>
                 </div>
               </motion.div>
@@ -215,7 +215,7 @@ export default function CompanionPage() {
         {/* Input */}
         <div className="px-4 md:px-6 py-5 border-t border-border bg-background/50">
           <div className={cn(
-            "flex items-center gap-3 bg-white border rounded-2xl px-5 py-3 transition-all",
+            "flex items-center gap-3 bg-card border rounded-2xl px-5 py-3 transition-all",
             isTyping?"border-primary/30 shadow-sm":"border-border focus-within:border-primary/40"
           )}>
             <input value={input}

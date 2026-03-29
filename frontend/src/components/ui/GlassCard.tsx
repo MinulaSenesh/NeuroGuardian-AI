@@ -12,7 +12,7 @@ export const GlassCard = ({ children, className, onClick }: GlassCardProps) => {
     <div 
       onClick={onClick}
       className={cn(
-        "premium-card p-[var(--spacing-safe)] bg-white shadow-sm overflow-hidden relative group/card",
+        "premium-card p-[var(--spacing-safe)] bg-card shadow-sm overflow-hidden relative group/card",
         onClick && "cursor-pointer active:scale-[0.99] hover:shadow-md hover:border-primary/20",
         className
       )}

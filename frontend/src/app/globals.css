@@ -1,20 +1,53 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap');
 @import "tailwindcss";
 
+@layer base {
+  :root {
+    --app-primary: #4A8B8B;
+    --app-primary-dark: #3A6E6E;
+    --app-primary-light: #6BA8A8;
+    --app-background: #F7F9F8;
+    --app-foreground: #1A2B2B;
+    --app-muted: #6B8080;
+    --app-muted-dim: #9BB0B0;
+    --app-border: #E8EFEF;
+    --app-card: #FFFFFF;
+    --app-accent: #E8F4F4;
+    --app-shadow-card: 0 1px 3px rgba(26,43,43,0.04), 0 4px 16px rgba(26,43,43,0.04);
+    --app-shadow-card-hover: 0 4px 24px rgba(74,139,139,0.10), 0 1px 4px rgba(26,43,43,0.06);
+    --app-shadow-primary: 0 4px 20px rgba(74,139,139,0.25);
+  }
+  .dark {
+    --app-primary: #5AB3B3;
+    --app-primary-dark: #4A8B8B;
+    --app-primary-light: #7BC4C4;
+    --app-background: #121515;
+    --app-foreground: #E0E8E8;
+    --app-muted: #8A9999;
+    --app-muted-dim: #556666;
+    --app-border: #2A3333;
+    --app-card: #1A1F1F;
+    --app-accent: #222B2B;
+    --app-shadow-card: 0 1px 3px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.5);
+    --app-shadow-card-hover: 0 4px 24px rgba(90,179,179,0.15), 0 1px 4px rgba(0,0,0,0.6);
+    --app-shadow-primary: 0 4px 20px rgba(90,179,179,0.25);
+  }
+}
+
 @theme {
-  --color-primary: #4A8B8B;
-  --color-primary-dark: #3A6E6E;
-  --color-primary-light: #6BA8A8;
-  --color-background: #F7F9F8;
-  --color-foreground: #1A2B2B;
-  --color-muted: #6B8080;
-  --color-muted-dim: #9BB0B0;
-  --color-border: #E8EFEF;
-  --color-card: #FFFFFF;
-  --color-accent: #E8F4F4;
-  --shadow-card: 0 1px 3px rgba(26,43,43,0.04), 0 4px 16px rgba(26,43,43,0.04);
-  --shadow-card-hover: 0 4px 24px rgba(74,139,139,0.10), 0 1px 4px rgba(26,43,43,0.06);
-  --shadow-primary: 0 4px 20px rgba(74,139,139,0.25);
+  --color-primary: var(--app-primary);
+  --color-primary-dark: var(--app-primary-dark);
+  --color-primary-light: var(--app-primary-light);
+  --color-background: var(--app-background);
+  --color-foreground: var(--app-foreground);
+  --color-muted: var(--app-muted);
+  --color-muted-dim: var(--app-muted-dim);
+  --color-border: var(--app-border);
+  --color-card: var(--app-card);
+  --color-accent: var(--app-accent);
+  --shadow-card: var(--app-shadow-card);
+  --shadow-card-hover: var(--app-shadow-card-hover);
+  --shadow-primary: var(--app-shadow-primary);
 }
 
 @layer base {
@@ -37,7 +70,7 @@
     box-shadow: var(--shadow-card-hover);
   }
   .metric-card {
-    @apply bg-white border border-border rounded-2xl p-8 transition-all duration-300 flex flex-col;
+    @apply bg-card border border-border rounded-2xl p-8 transition-all duration-300 flex flex-col;
     box-shadow: var(--shadow-card);
   }
   .metric-card:hover {
@@ -56,10 +89,12 @@
     box-shadow: 0 4px 12px rgba(74,139,139,0.3);
   }
   .system-input {
-    @apply w-full h-11 px-4 rounded-xl border border-border bg-white text-sm transition-all duration-200 outline-none text-foreground;
+    @apply w-full h-11 px-4 rounded-xl border border-border text-sm transition-all duration-200 outline-none text-foreground;
+    background-color: transparent;
   }
   .system-input:focus {
-    @apply border-primary bg-white;
+    @apply border-primary;
+    background-color: transparent;
     box-shadow: 0 0 0 3px rgba(74,139,139,0.1);
   }
   .btn-primary {

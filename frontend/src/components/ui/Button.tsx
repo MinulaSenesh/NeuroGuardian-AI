@@ -16,7 +16,7 @@ export const Button = ({
   
   const variants = {
     primary: 'bg-primary text-white hover:bg-primary-dark shadow-sm border border-primary/20',
-    secondary: 'bg-white text-foreground border border-border hover:bg-background shadow-sm',
+    secondary: 'bg-card text-foreground border border-border hover:bg-background shadow-sm',
     sage: 'bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20',
     outline: 'bg-transparent border border-border text-foreground hover:bg-background',
     ghost: 'bg-transparent text-muted hover:text-foreground hover:bg-background'

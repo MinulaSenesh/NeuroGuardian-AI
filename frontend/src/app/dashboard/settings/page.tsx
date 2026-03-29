@@ -5,7 +5,8 @@ import { fetchWithAuth } from "@/lib/api";
 import { useAuthStore } from "@/store/authStore";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown } from "lucide-react";
+import { User, Bell, Shield, LogOut, Save, Loader2, CheckCircle2, Trash2, Eye, EyeOff, FileDown, Sun, Moon, Laptop } from "lucide-react";
+import { useTheme } from "next-themes";
 import { generateWellnessReport } from "@/lib/generatePDF";
 import { useNotificationContext } from "@/context/NotificationContext";
 
@@ -16,6 +17,7 @@ export default function SettingsPage() {
   const { logout } = useAuthStore();
   const notifCtx = useNotificationContext();
   const [tab, setTab] = useState<Tab>("profile");
+  const { theme, setTheme } = useTheme();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -187,6 +189,29 @@ export default function SettingsPage() {
                     <select value={ageRange} onChange={e=>setAgeRange(e.target.value)} className="system-input">
                       {["18-24","25-34","35-44","45+"].map(a=>(<option key={a}>{a}</option>))}
                     </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="premium-card p-4 md:p-8 mb-6">
+                <h4 className="text-sm font-bold text-foreground mb-6">Appearance</h4>
+                <div className="space-y-6">
+                  <div>
+                    <label className="label-xs mb-2 block">Theme</label>
+                    <div className="flex gap-3 flex-wrap">
+                      {[
+                        { id: "light", label: "Light", icon: Sun },
+                        { id: "dark", label: "Dark", icon: Moon },
+                        { id: "system", label: "System", icon: Laptop },
+                      ].map(t=>(
+                        <button key={t.id} onClick={()=>setTheme(t.id)}
+                          className={cn("px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all",
+                            theme===t.id ? "bg-primary text-white shadow-md" : "border border-border text-muted hover:border-primary/30 hover:text-primary hover:bg-accent")}>
+                          <t.icon className="w-4 h-4" />
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>

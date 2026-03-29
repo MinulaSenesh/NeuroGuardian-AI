@@ -14,7 +14,7 @@ import { fetchWithAuth } from "@/lib/api";
 
 const CustomTooltip = ({active,payload,label}:any) => {
   if(active&&payload?.length) return (
-    <div className="bg-white border border-border rounded-xl px-4 py-3 shadow-lg">
+    <div className="bg-card border border-border rounded-xl px-4 py-3 shadow-lg">
       <p className="label-xs text-muted mb-2">{label}</p>
       {payload.filter((p:any) => p.value !== null && p.value !== undefined && !isNaN(p.value)).map((p:any) => (
         <div key={p.name} className="flex items-center gap-2 mb-1">
@@ -167,6 +167,9 @@ export default function WellnessPage() {
           <p className="text-sm text-muted mt-2">Syncing every 30 seconds and after every action.</p>
         </div>
         <div className="flex items-center gap-3">
+          <button onClick={runAIAnalysis} disabled={syncing} className="flex items-center gap-2.5 px-5 py-3 rounded-xl border border-border bg-card hover:bg-accent hover:border-primary/20 transition-all text-muted hover:text-foreground disabled:opacity-50">
+            <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")}/><span className="label-xs">Refresh Analysis</span>
+          </button>
           <Link href="/dashboard/log">
             <button className="btn-primary flex items-center gap-2 px-5 py-3">
               <Plus className="w-4 h-4"/><span>Add Entry</span>
@@ -235,7 +238,7 @@ export default function WellnessPage() {
                   "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border",
                   activeLines[key as keyof typeof activeLines]
                     ? "text-white border-transparent"
-                    : "bg-white text-muted border-border"
+                    : "bg-card text-muted border-border"
                 )}
                 style={activeLines[key as keyof typeof activeLines] ? {background:color,borderColor:color} : {}}>
                 <span className="w-2 h-2 rounded-full" style={{background:color}}/>
@@ -318,7 +321,7 @@ export default function WellnessPage() {
               <TrendingUp className="w-4 h-4 text-primary"/>
               <h4 className="text-sm font-bold text-foreground">Your Patterns</h4>
             </div>
-            <RefreshCw className={cn("w-3.5 h-3.5 text-muted cursor-pointer hover:text-primary",syncing&&"animate-spin")} onClick={syncData}/>
+            <RefreshCw className={cn("w-3.5 h-3.5 text-muted cursor-pointer hover:text-primary",syncing&&"animate-spin")} onClick={runAIAnalysis}/>
           </div>
           <div className="space-y-5">
             {patterns.map((p,i)=>(

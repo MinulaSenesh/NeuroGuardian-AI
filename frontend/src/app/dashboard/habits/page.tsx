@@ -183,7 +183,7 @@ export default function HabitsPage() {
                 className={`flex items-center gap-3 p-3 rounded-xl border transition-all text-left ${
                   habit.doneToday
                     ? "bg-accent border-primary/20"
-                    : "bg-white border-border hover:border-primary/20 hover:bg-accent/50"
+                    : "bg-card border-border hover:border-primary/20 hover:bg-accent/50"
                 }`}>
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
                   habit.doneToday ? "bg-primary text-white" : "bg-accent border border-border text-primary"
@@ -224,7 +224,7 @@ export default function HabitsPage() {
                 bronze: "bg-orange-50 border-orange-300 text-orange-600 shadow-orange-100"
               };
               return (
-                <div key={h.id} className="flex flex-col items-center justify-center p-3 rounded-2xl bg-white border border-border min-w-[100px] shadow-sm">
+                <div key={h.id} className="flex flex-col items-center justify-center p-3 rounded-2xl bg-card border border-border min-w-[100px] shadow-sm">
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-2 shadow-inner border-2 ${colors[level]}`}>
                     <Award className="w-6 h-6" />
                   </div>
@@ -319,7 +319,7 @@ export default function HabitsPage() {
             onClick={e => e.target === e.currentTarget && setShowAdd(false)}>
             <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+              className="bg-card rounded-2xl p-6 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between mb-6">
                 <h3 className="text-lg font-bold text-foreground">New Habit</h3>
                 <button onClick={() => setShowAdd(false)} className="p-2 rounded-xl hover:bg-accent transition-all">

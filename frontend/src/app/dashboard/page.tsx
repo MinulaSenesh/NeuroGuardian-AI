@@ -11,7 +11,7 @@ import { BreathworkModal } from "@/components/wellness/BreathworkModal";
 
 const CustomTooltip = ({active,payload,label}:any) => {
   if(active&&payload?.length) return (
-    <div className="bg-white border border-border rounded-xl px-4 py-3 shadow-lg">
+    <div className="bg-card border border-border rounded-xl px-4 py-3 shadow-lg">
       <p className="label-xs text-muted mb-1">{label}</p>
       <p className="text-lg font-bold text-foreground">{Number(payload[0].value).toFixed(1)}<span className="text-xs text-muted ml-1">/ 5.0</span></p>
     </div>
@@ -282,7 +282,7 @@ export default function DashboardOverview() {
         </div>
         <div className="flex items-center gap-3 shrink-0">
           <button onClick={()=>setShowBreathing("relax")}
-            className="flex items-center gap-2.5 px-5 py-3 rounded-xl border border-border bg-white hover:bg-accent hover:border-primary/20 transition-all text-muted hover:text-foreground">
+            className="flex items-center gap-2.5 px-5 py-3 rounded-xl border border-border bg-card hover:bg-accent hover:border-primary/20 transition-all text-muted hover:text-foreground">
             <Calendar className="w-4 h-4"/><span className="label-xs">Pause & Breathe</span>
           </button>
           <Link href="/dashboard/log">

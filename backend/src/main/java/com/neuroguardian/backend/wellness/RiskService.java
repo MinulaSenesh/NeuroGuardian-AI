@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.scheduling.annotation.Async;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -61,6 +62,12 @@ public class RiskService {
             this.aiProvider = new OllamaProvider(restTemplate, ollamaUrl, ollamaModel);
         }
         log.info("RiskService initialized with AI Provider: {}", aiProvider.getName());
+    }
+
+    @Async
+    public void generatePredictionAsync(User user) {
+        log.info("Background AI Analysis triggered for user {}", user.getId());
+        generatePrediction(user);
     }
 
     public RiskPrediction generatePrediction(User user) {
