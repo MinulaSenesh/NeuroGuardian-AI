@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
@@ -37,6 +37,32 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { isOnline, pendingCount, isSyncing, lastSyncResult, syncNow } = useOfflineSync();
   const [profile, setProfile] = useState<{ name: string; email: string } | null>(null);
 
+  const fetchProfile = async () => {
+    if (!token) return;
+    const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+    try {
+      const r = await fetch(`${API_URL}/profile`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (r.ok) {
+        const d = await r.json();
+        setProfile({
+          name: d.name ?? d.fullName ?? d.username ?? "",
+          email: d.email ?? ""
+        });
+      }
+    } catch (e) {}
+  };
+
+  useEffect(() => {
+    fetchProfile();
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("neuro-sync", fetchProfile);
+      return () => window.removeEventListener("neuro-sync", fetchProfile);
+    }
+  }, [token]);
+
   useEffect(() => {
     if (!token) return;
     
@@ -46,19 +72,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     } else {
       initializeFirebase();
     }
-
-    const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
-    fetch(`${API_URL}/profile`, {
-      headers: { Authorization: `Bearer ${token}` }
-    })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (d) setProfile({
-          name:  d.name ?? d.fullName ?? d.username ?? "",
-          email: d.email ?? ""
-        });
-      })
-      .catch(() => {});
   }, [token]);
 
   const handleEnablePush = async () => {

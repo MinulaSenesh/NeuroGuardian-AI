@@ -184,7 +184,7 @@ export default function DashboardOverview() {
 
   useEffect(() => { setMounted(true); }, []);
 
-  useEffect(() => {
+  const loadAllData = useCallback(() => {
     if (!mounted) return;
     Promise.all([
       fetchWithAuth("/wellness/history/mood").then(r=>r.json()).catch(()=>cacheGet("moodHistory") || []),
@@ -209,14 +209,7 @@ export default function DashboardOverview() {
         const chartData = moods.slice(0,20).reverse().map((m:any) => {
           const d = parseUTC(m.timestamp);
           const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-          const hours = d.getHours();
-          const mins = d.getMinutes().toString().padStart(2,"0");
-          const ampm = hours >= 12 ? "PM" : "AM";
-          const h = hours % 12 || 12;
-          const allSameDay = moods.slice(0,20).every((m2:any) =>
-            parseUTC(m2.timestamp).toDateString() === d.toDateString()
-          );
-          const label = allSameDay ? `${h}:${mins}${ampm}` : days[d.getDay()];
+          const label = days[d.getDay()];
           return { day: label, score: m.score, energy: m.energy };
         });
         setMoodHistory(chartData);
@@ -228,6 +221,14 @@ export default function DashboardOverview() {
       setLoading(false);
     });
   }, [mounted]);
+
+  useEffect(() => {
+    loadAllData();
+    if (typeof window !== "undefined") {
+      window.addEventListener("neuro-sync", loadAllData);
+      return () => window.removeEventListener("neuro-sync", loadAllData);
+    }
+  }, [loadAllData]);
 
   // Real-time WebSocket: instantly update analytics when AI finishes
   useWellnessWebSocket(user?.id, (data: any) => {
