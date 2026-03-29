@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { BreathworkModal } from "@/components/wellness/BreathworkModal";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
@@ -87,7 +88,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <NotificationContext.Provider value={{ toasts, dismissToast, sendTestNotification, addToast }}>
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+      <OfflineIndicator />
 
       {/* Mobile overlay */}
       {sidebarOpen && (
