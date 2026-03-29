@@ -218,7 +218,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <div className="flex items-center gap-2.5">
                     <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
                     <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                      Offline Mode · Syncing later
+                      OFFLINE
                     </span>
                     {pendingCount > 0 && (
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
