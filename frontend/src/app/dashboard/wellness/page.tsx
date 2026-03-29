@@ -167,9 +167,6 @@ export default function WellnessPage() {
           <p className="text-sm text-muted mt-2">Syncing every 30 seconds and after every action.</p>
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={runAIAnalysis} disabled={syncing} className="flex items-center gap-2.5 px-5 py-3 rounded-xl border border-border bg-card hover:bg-accent hover:border-primary/20 transition-all text-muted hover:text-foreground disabled:opacity-50">
-            <RefreshCw className={cn("w-4 h-4", syncing && "animate-spin")}/><span className="label-xs">Refresh Analysis</span>
-          </button>
           <Link href="/dashboard/log">
             <button className="btn-primary flex items-center gap-2 px-5 py-3">
               <Plus className="w-4 h-4"/><span>Add Entry</span>

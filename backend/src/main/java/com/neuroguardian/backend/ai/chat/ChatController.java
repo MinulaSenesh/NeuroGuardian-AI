@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.stream.Collectors;
+import com.neuroguardian.backend.wellness.RiskService;
 
 @RestController
 @RequestMapping("/api/v1/ai/chat")
@@ -17,6 +18,7 @@ import java.util.stream.Collectors;
 public class ChatController {
 
     private final ChatService chatService;
+    private final RiskService riskService;
 
     @PostMapping
     public ResponseEntity<Map<String, Object>> sendMessage(
@@ -26,6 +28,7 @@ public class ChatController {
         chatService.saveMessage(user, request.getContent(), false);
         String aiReply = chatService.getAiResponse(user, request.getContent(), request.getMode());
         ChatMessage aiMessage = chatService.saveMessage(user, aiReply, true);
+        riskService.generatePredictionAsync(user);
         return ResponseEntity.ok(toDto(aiMessage));
     }
 

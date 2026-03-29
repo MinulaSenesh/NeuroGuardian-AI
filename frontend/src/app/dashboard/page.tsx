@@ -45,7 +45,7 @@ function MetricCard({icon:Icon,label,value,badge,badgeColor,barWidth,delay=0}:{
 
 /* ─── Shimmer Skeleton Components ─── */
 function SkeletonPulse({className}:{className?:string}) {
-  return <div className={cn("animate-pulse rounded-lg bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 bg-[length:200%_100%]", className)} 
+  return <div className={cn("animate-pulse rounded-lg bg-gradient-to-r from-gray-100 via-gray-200 to-gray-100 dark:from-accent dark:via-[rgba(255,255,255,0.05)] dark:to-accent bg-[length:200%_100%]", className)} 
     style={{animation:"shimmer 1.5s ease-in-out infinite"}} />;
 }
 
@@ -75,7 +75,7 @@ function ChartSkeleton() {
       </div>
       <div className="h-56 w-full flex items-end gap-2 px-4">
         {[40,65,50,80,55,70,45,60,75,50,85,65].map((h,i)=>(
-          <motion.div key={i} className="flex-1 rounded-t-md bg-gradient-to-t from-gray-100 to-gray-50"
+          <motion.div key={i} className="flex-1 rounded-t-md bg-gradient-to-t from-gray-100 to-gray-50 dark:from-accent dark:to-background"
             initial={{height:0}} animate={{height:`${h}%`}}
             transition={{duration:0.6,delay:0.3+i*0.05,ease:"easeOut"}}
             style={{opacity:0.6}} />
