@@ -40,8 +40,8 @@ public class WellnessScheduler {
         }
     }
 
-    // ── Wellness Nudges: every 1 minute (TEMPORARY FOR TESTING) ──
-    @Scheduled(fixedRate = 60 * 1000)
+    // ── Wellness Nudges: every 2 hours ──
+    @Scheduled(fixedRate = 7200000)
     public void sendWellnessNudges() {
         log.info("⏰ Scheduler: Sending wellness nudges...");
         List<UserProfile> profiles = userProfileRepository.findAllByNotifWellnessNudgesTrue();
