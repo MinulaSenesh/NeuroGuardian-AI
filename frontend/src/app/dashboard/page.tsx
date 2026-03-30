@@ -12,12 +12,16 @@ import { useWellnessWebSocket } from "@/hooks/useWellnessWebSocket";
 import { cacheSet, cacheGet } from "@/lib/offlineCache";
 
 const CustomTooltip = ({active,payload,label}:any) => {
-  if(active&&payload?.length) return (
-    <div className="bg-card border border-border rounded-xl px-4 py-3 shadow-lg">
-      <p className="label-xs text-muted mb-1">{label}</p>
-      <p className="text-lg font-bold text-foreground">{Number(payload[0].value).toFixed(1)}<span className="text-xs text-muted ml-1">/ 5.0</span></p>
-    </div>
-  );
+  if(active&&payload?.length) {
+    const data = payload[0].payload;
+    const displayLabel = data.fullTime ? `${data.day} ${data.fullTime}` : data.day;
+    return (
+      <div className="bg-card border border-border rounded-xl px-4 py-3 shadow-lg">
+        <p className="label-xs text-muted mb-1">{displayLabel}</p>
+        <p className="text-lg font-bold text-foreground">{Number(data.score).toFixed(1)}<span className="text-xs text-muted ml-1">/ 5.0</span></p>
+      </div>
+    );
+  }
   return null;
 };
 
@@ -206,11 +210,17 @@ export default function DashboardOverview() {
       if (Array.isArray(habitsData)) setHabits(habitsData);
       if (Array.isArray(moods) && moods.length > 0) {
         setTotalMoods(moods.length);
-        const chartData = moods.slice(0,20).reverse().map((m:any) => {
+        const chartData = moods.slice(0,20).reverse().map((m:any, i:number) => {
           const d = parseUTC(m.timestamp);
           const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
           const label = days[d.getDay()];
-          return { day: label, score: m.score, energy: m.energy };
+          return { 
+            uniqueId: `${i}-${m.timestamp}`, // unique string to prevent Recharts grouping bug
+            day: label, 
+            score: m.score, 
+            energy: m.energy,
+            fullTime: d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          };
         });
         setMoodHistory(chartData);
       } else {
@@ -362,7 +372,7 @@ export default function DashboardOverview() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E8EFEF"/>
-                  <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize:10,fill:"#9BB0B0",fontWeight:700}}/>
+                  <XAxis dataKey="uniqueId" tickFormatter={(val, idx) => moodHistory[idx]?.day || ""} axisLine={false} tickLine={false} tick={{fontSize:10,fill:"#9BB0B0",fontWeight:700}}/>
                   <YAxis hide domain={[1,5]}/>
                   <Tooltip content={<CustomTooltip/>}/>
                   <Area type="monotone" dataKey="score" stroke="#4A8B8B" strokeWidth={2.5} fill="url(#scoreGrad)" dot={{fill:"#4A8B8B",r:3,strokeWidth:0}} activeDot={{r:5,fill:"#4A8B8B",stroke:"white",strokeWidth:2}}/>
